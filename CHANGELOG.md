@@ -9,7 +9,24 @@ Plataforma alvo: HTML5/Safari no Mac → iOS futuramente via Xcode/Swift.
 
 ---
 
-## v9 — atual (`tower-defense.html`)
+## v10 — atual (`tower-defense.html`)
+
+### Atalante, a Caçadora — nova torre de suporte
+Torre de lentidão. Projéteis congelam o inimigo por **0.75s** (45 frames).
+- **Alvo:** primeiro inimigo da fila (mais avançado no caminho) que **não** esteja já congelado — comportamento de suporte, distribui o slow entre vários inimigos
+- **Cadência:** 30 frames (0.5s) — ligeiramente mais rápida que a duração do slow
+- **Dano:** ~7 (baixo — o valor está no slow, não no dano)
+- **Alcance:** 100px | **Custo:** 65 ouro
+- **Visual:** corpo hexagonal azul-gelo (`#40d0e8`), cano em seta/agulha
+- **Inimigo congelado:** anel de gelo pontilhado rotacionando ao redor do inimigo
+
+### Sem barras de recarga
+Removidas as faixas de cooldown sob as torres (experimento de versão).
+O recuo visual dos canhões já comunica o ritmo de disparo.
+
+---
+
+## v9 — (`tower-defense_9.html`)
 
 ### Polimento visual e mecânico
 

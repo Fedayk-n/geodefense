@@ -105,6 +105,20 @@ Etapas: protótipo SpriteKit → paridade de funcionalidades → App Store.
 
 ---
 
+## Áudio
+
+### [Marlo] Efeitos sonoros completos
+Sons via Web Audio API (sintético, sem arquivos externos — mesmo padrão do som de onda do Poseidon já implementado).
+- **Tiros:** Ájax com som grave de canhão; Aquiles com rajada rápida e leve
+- **Entrada de monstros:** som de alerta/fanfarra ao spawnar a onda
+- **Morte de monstro:** impacto curto, variado por tipo (Ciclope, Hárpia, Minotauro)
+- **Perda de vida:** som de dano crítico, urgente
+- **Passagem de onda:** fanfarra de vitória curta
+- **Poderes especiais dos chefes:** Minos destruindo torre (já tem som sintético), Midas recalculando armadura com som metálico
+- **Game over / vitória:** trilha sintética de derrota ou triunfo
+
+---
+
 ## Qualidade de Jogo
 
 ### [Claude] Múltiplos caminhos / escolha de mapa

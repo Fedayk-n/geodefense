@@ -53,6 +53,7 @@ A identidade do jogo é grega. Cada elemento tem nome mitológico.
 |---|---|---|---|
 | `cannon` | **Ájax** | o Colosso | Dano alto (~40), cadência lenta, alcance amplo (110px) |
 | `gun` | **Aquiles** | o Veloz | Dano baixo (~12), cadência rápida, alcance médio (80px) |
+| `hunter` | **Atalante** | a Caçadora | Dano baixo (~7), congela inimigos por 0.75s, mira no primeiro NÃO congelado |
 
 ### Inimigos (Monstros) — implementados
 | Tipo | Nome | Forma | Cor | Característica |
@@ -116,10 +117,11 @@ A identidade do jogo é grega. Cada elemento tem nome mitológico.
 ## Balanceamento Atual
 
 ### Torres
-| Torre | Custo | Dano base | Spread | Alcance | Cadência (frames) |
-|---|---|---|---|---|---|
-| Ájax | 80 | 40 | ±20% | 110px | 90 |
-| Aquiles | 50 | 12 | ±20% | 80px | 22 |
+| Torre | Custo | Dano base | Spread | Alcance | Cadência (frames) | Efeito |
+|---|---|---|---|---|---|---|
+| Ájax | 80 | 40 | ±20% | 110px | 90 | — |
+| Aquiles | 50 | 12 | ±20% | 80px | 22 | — |
+| Atalante | 65 | 7 | ±20% | 100px | 30 | Slow 45f (0.75s) |
 
 ### Ondas
 | Onda | Tipo | Qtd | HP | Vel | Armadura | Intervalo |
@@ -186,7 +188,7 @@ Tokens aproximados — Claude Code não expõe o total exato por sessão.
 | v1–v7  | Jun 2026 | — | Sessões via claude.ai (sem rastreamento) |
 | v8     | 2026-06-12 | ~180k | Wave swap Minos/Midas, mecânicas novas, dev panel |
 | v9     | 2026-06-12 | ~120k | Visuais, recoil, Midas 10s, Minos 20%, Poseidon drag |
-| v10+   | 2026-06-13 | —     | Sessão iniciada às 11:36 (BRT) — em andamento |
+| v10    | 2026-06-13 | —     | Atalante (hunter/slow), sem barras de recarga |
 | **Total** | | **~300k+** | Versões v8-v9 rastreadas via Claude Code |
 
 > **Instrução:** ao final de cada sessão de desenvolvimento, atualizar esta tabela

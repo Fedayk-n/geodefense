@@ -113,7 +113,7 @@
     <div class="hud-item"><span class="hud-label">Vidas</span><span class="hud-val" id="lives-val">20</span></div>
     <div class="hud-item"><span class="hud-label">Onda</span><span class="hud-val" id="wave-val">0 / 10</span></div>
     <div class="hud-item"><span class="hud-label">Score</span><span class="hud-val" id="score-val">0</span></div>
-    <span style="font-size:12px;color:#4a9ab8;letter-spacing:2px;align-self:center;font-weight:bold">v9</span>
+    <span style="font-size:12px;color:#4a9ab8;letter-spacing:2px;align-self:center;font-weight:bold">v10</span>
   </div>
   <div id="main-row">
     <div id="canvas-wrap">
@@ -122,7 +122,7 @@
         <h1 style="color:#50d0ff">GEO<span style="color:#f0a030">DEFENSE</span></h1>
         <p style="color:#a080c0;font-size:16px;letter-spacing:2px">— Olimpo —</p>
         <p>Posicione heróis nos quadrados verdes • Monstros seguem o caminho</p>
-        <p style="font-size:11px;color:#3a6080">Ájax: golpes pesados &nbsp;|&nbsp; Aquiles: rajadas velozes</p>
+        <p style="font-size:11px;color:#3a6080">Ájax: golpes pesados &nbsp;|&nbsp; Aquiles: rajadas velozes &nbsp;|&nbsp; Atalante: congela inimigos</p>
         <button id="start-btn" onclick="startGame()">▶ INICIAR</button>
       </div>
     </div>
@@ -163,6 +163,15 @@
         <span class="epithet">o Veloz</span>
         <span class="cost">💰 50</span>
         <span class="desc">Dano: ~12 | Tiro: rápido</span>
+      </div>
+    </button>
+    <button class="tower-btn" id="btn-hunter" onclick="selectTower('hunter')">
+      <canvas class="icon" id="icon-hunter"></canvas>
+      <div class="info">
+        <span class="name" style="color:#40d0e8">Atalante</span>
+        <span class="epithet">a Caçadora</span>
+        <span class="cost">💰 65</span>
+        <span class="desc">Congela • Mira livre</span>
       </div>
     </button>
     <button class="tower-btn" id="btn-sell" onclick="selectTower('sell')">
@@ -285,6 +294,7 @@ let paused = false;
 const TOWER_DEFS = {
   cannon: { cost:80, baseDmg:40, dmgSpread:0.2, range:110, rate:90,  color:'#50aaff', bullet:{ speed:5, radius:5, color:'#50aaff' } },
   gun:    { cost:50, baseDmg:12, dmgSpread:0.2, range:80,  rate:22,  color:'#f0a030', bullet:{ speed:8, radius:3, color:'#ffd060' } },
+  hunter: { cost:65, baseDmg:7,  dmgSpread:0.2, range:100, rate:30,  color:'#40d0e8', slowDuration:45, bullet:{ speed:10, radius:3, color:'#a0f0ff' } },
 };
 function rollDmg(def) {
   const spread = def.dmgSpread;
@@ -334,7 +344,7 @@ function initGame() {
 function startGame() { document.getElementById('overlay').style.display='none'; initGame(); loop(); }
 function selectTower(t) {
   selectedType=t;
-  ['cannon','gun','sell'].forEach(id=>{ const b=document.getElementById('btn-'+id); if(b) b.classList.toggle('selected',id===t); });
+  ['cannon','gun','hunter','sell'].forEach(id=>{ const b=document.getElementById('btn-'+id); if(b) b.classList.toggle('selected',id===t); });
 }
 
 // ─── WAVE SPAWNING ────────────────────────────────────────────────
@@ -393,6 +403,7 @@ function spawnEnemy(def) {
     minosStunTimer: 0,
     minosPendingDestroy: null,
     minosDestroyedCount: 0,
+    slowTimer: 0,
   });
 }
 
@@ -752,7 +763,7 @@ function drawTowers() {
       ctx.strokeStyle='#50aaff';ctx.lineWidth=1.5;ctx.stroke();
       ctx.fillStyle='#50aaff';ctx.fillRect(-4,-16+recoilAmt,8,16);
       ctx.fillStyle='#80c8ff';ctx.fillRect(-3,-16+recoilAmt,3,14);
-    } else {
+    } else if(t.type==='gun'){
       const lb=t.lastBarrel||0;
       const r0=lb===0?recoilAmt:0, r1=lb===1?recoilAmt:0;
       ctx.fillStyle='#503010';ctx.beginPath();
@@ -760,20 +771,19 @@ function drawTowers() {
       ctx.closePath();ctx.fill();ctx.strokeStyle='#f0a030';ctx.lineWidth=1.5;ctx.stroke();
       ctx.fillStyle='#f0a030';ctx.fillRect(-5,-14+r0,4,14);ctx.fillRect(1,-14+r1,4,14);
       ctx.fillStyle='#ffd060';ctx.fillRect(-5,-14+r0,2,12);ctx.fillRect(1,-14+r1,2,12);
+    } else { // hunter — Atalante
+      ctx.fillStyle='#1a3a4a';ctx.beginPath();
+      for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?ctx.moveTo(Math.cos(a)*9,Math.sin(a)*9):ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9);}
+      ctx.closePath();ctx.fill();ctx.strokeStyle='#40d0e8';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#40d0e8';ctx.fillRect(-1.5,-17+recoilAmt,3,17);
+      ctx.fillStyle='#a0f0ff';ctx.beginPath();ctx.moveTo(0,-20+recoilAmt);ctx.lineTo(-4,-13+recoilAmt);ctx.lineTo(4,-13+recoilAmt);ctx.closePath();ctx.fill();
     }
     ctx.restore();
     if(hoverTile&&hoverTile.c===t.col&&hoverTile.r===t.row){
-      const nm=t.type==='cannon'?'Ájax':'Aquiles';
+      const nm=t.type==='cannon'?'Ájax':t.type==='hunter'?'Atalante':'Aquiles';
       ctx.font='bold 8px Courier New';ctx.textAlign='center';ctx.fillStyle=def.color+'cc';
       ctx.fillText(nm,cx,t.row*TILE+3);ctx.textAlign='left';
     }
-    // Cooldown / readiness bar
-    const readiness=1-(t.cooldown/def.rate);
-    const bx=t.col*TILE+4, by=t.row*TILE+TILE-7, bw=TILE-8, bh=3;
-    ctx.fillStyle='#0a1a28';ctx.fillRect(bx,by,bw,bh);
-    const barColor=readiness>=0.99?'#40ff80':readiness>0.5?def.color:def.color+'88';
-    ctx.fillStyle=barColor;ctx.fillRect(bx,by,bw*readiness,bh);
-    if(readiness>=0.99){ctx.fillStyle='#ffffff44';ctx.fillRect(bx,by,bw,1);}
   }
   // Draw dying towers with fade-out (3s)
   for(const t of dyingTowers){
@@ -786,12 +796,18 @@ function drawTowers() {
       ctx.fillStyle='#2a5080';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='#50aaff';ctx.lineWidth=1.5;ctx.stroke();
       ctx.fillStyle='#50aaff';ctx.fillRect(-4,-16,8,16);ctx.fillStyle='#80c8ff';ctx.fillRect(-3,-16,3,14);
-    } else {
+    } else if(t.type==='gun'){
       ctx.fillStyle='#503010';ctx.beginPath();
       for(let i=0;i<8;i++){const a=i*Math.PI/4;i===0?ctx.moveTo(Math.cos(a)*10,Math.sin(a)*10):ctx.lineTo(Math.cos(a)*10,Math.sin(a)*10);}
       ctx.closePath();ctx.fill();ctx.strokeStyle='#f0a030';ctx.lineWidth=1.5;ctx.stroke();
       ctx.fillStyle='#f0a030';ctx.fillRect(-5,-14,4,14);ctx.fillRect(1,-14,4,14);
       ctx.fillStyle='#ffd060';ctx.fillRect(-5,-14,2,12);ctx.fillRect(1,-14,2,12);
+    } else {
+      ctx.fillStyle='#1a3a4a';ctx.beginPath();
+      for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?ctx.moveTo(Math.cos(a)*9,Math.sin(a)*9):ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9);}
+      ctx.closePath();ctx.fill();ctx.strokeStyle='#40d0e8';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#40d0e8';ctx.fillRect(-1.5,-17,3,17);
+      ctx.fillStyle='#a0f0ff';ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(-4,-13);ctx.lineTo(4,-13);ctx.closePath();ctx.fill();
     }
     ctx.restore();ctx.globalAlpha=1;
   }
@@ -853,6 +869,16 @@ function drawEnemies() {
       ctx.beginPath();ctx.moveTo(x,y-radius);ctx.lineTo(x+radius*0.9,y+radius*0.7);ctx.lineTo(x-radius*0.9,y+radius*0.7);ctx.closePath();ctx.fill();ctx.strokeStyle=eyeColor;ctx.lineWidth=1.5;ctx.stroke();
     } else {
       ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle=eyeColor;ctx.lineWidth=1.5;ctx.stroke();
+    }
+
+    // Frost ring for slowed enemies
+    if(e.slowTimer>0){
+      const outerR=radius+(armor>0?9:5);
+      ctx.save();ctx.globalAlpha=0.5+0.3*Math.sin(Date.now()/60);
+      ctx.strokeStyle='#a0f0ff';ctx.lineWidth=2;
+      ctx.setLineDash([3,3]);ctx.lineDashOffset=-(Date.now()/25)%6;
+      ctx.beginPath();ctx.arc(x,y,outerR,0,Math.PI*2);ctx.stroke();
+      ctx.setLineDash([]);ctx.restore();
     }
 
     // Armor shield visual (ring around body)
@@ -984,10 +1010,11 @@ function updateEnemies() {
       continue;
     }
 
+    if(e.slowTimer>0) e.slowTimer--;
     const wp=waypoints[e.wpIdx];
     if(!wp){ lives-=e.type==='miniboss'?10:e.type==='boss'?5:e.type==='heavy'?3:1; e.dead=true; waveKilled++; spawnParticles(e.x,e.y,'#e05050',6); updateHUD(); continue; }
     const dx=wp.x-e.x, dy=wp.y-e.y, dist=Math.sqrt(dx*dx+dy*dy);
-    const effectiveSpeed=e.speed*(1-tsunamiIntensity);
+    const effectiveSpeed=e.slowTimer>0 ? 0 : e.speed*(1-tsunamiIntensity);
     if(dist<effectiveSpeed){ e.x=wp.x; e.y=wp.y; e.wpIdx++; }
     else{ e.x+=dx/dist*effectiveSpeed; e.y+=dy/dist*effectiveSpeed; }
 
@@ -1019,6 +1046,7 @@ function updateTowers() {
     let target=null, bestWp=-1;
     for(const e of enemies){
       if(e.dead) continue;
+      if(t.type==='hunter'&&e.slowTimer>0) continue;
       const dx=e.x-(t.col*TILE+TILE/2), dy=e.y-(t.row*TILE+TILE/2);
       if(Math.sqrt(dx*dx+dy*dy)<=def.range&&e.wpIdx>bestWp){ bestWp=e.wpIdx; target=e; }
     }
@@ -1058,6 +1086,7 @@ function updateBullets() {
       e.hp-=actualDmg;
       spawnParticles(e.x,e.y,b.color,3);
       spawnDmgFloat(e.x,e.y,actualDmg,blocked);
+      if(b.tower.type==='hunter') e.slowTimer=TOWER_DEFS.hunter.slowDuration;
 
       // Minos: track cumulative damage per tower for proximity destruction chance
       if(e.type==='miniboss'){
@@ -1129,7 +1158,7 @@ canvas.addEventListener('mousemove', e=>{
   const r=canvas.getBoundingClientRect();
   hoverTile={c:Math.floor((e.clientX-r.left)/TILE),r:Math.floor((e.clientY-r.top)/TILE)};
   const def=TOWER_DEFS[selectedType];
-  const heroName=selectedType==='cannon'?'Ájax':'Aquiles';
+  const heroName=selectedType==='cannon'?'Ájax':selectedType==='hunter'?'Atalante':'Aquiles';
   document.getElementById('msg').textContent=
     selectedType==='sell'?'Clique em um herói para retirá-lo (50% ouro)':
     def?`${heroName} — ${def.cost} ouro | Alcance: ${def.range}px`:'';
@@ -1150,7 +1179,7 @@ canvas.addEventListener('click', e=>{
   if(!zeusMode) gold-=def.cost;
   towers.push({type:selectedType,col:c,row,cooldown:0,angle:0,lastBarrel:0});
   updateHUD();
-  document.getElementById('msg').textContent=`${selectedType==='cannon'?'Ájax':'Aquiles'} posicionado!`;
+  document.getElementById('msg').textContent=`${selectedType==='cannon'?'Ájax':selectedType==='hunter'?'Atalante':'Aquiles'} posicionado!`;
 });
 document.addEventListener('keydown', e=>{
   if(e.key==='t'||e.key==='T') activateTsunami();
@@ -1177,6 +1206,13 @@ function renderIcons(){
   for(let i=0;i<8;i++){const a=i*Math.PI/4;i===0?gc.moveTo(13+Math.cos(a)*8,14+Math.sin(a)*8):gc.lineTo(13+Math.cos(a)*8,14+Math.sin(a)*8);}
   gc.closePath();gc.fill();gc.strokeStyle='#f0a030';gc.lineWidth=1.5;gc.stroke();
   gc.fillStyle='#f0a030';gc.fillRect(9,3,4,12);gc.fillRect(14,3,4,12);
+  const hi=document.getElementById('icon-hunter'); hi.width=26; hi.height=26;
+  const hc=hi.getContext('2d');
+  hc.fillStyle='#1a3a4a';hc.beginPath();
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?hc.moveTo(13+Math.cos(a)*8,14+Math.sin(a)*8):hc.lineTo(13+Math.cos(a)*8,14+Math.sin(a)*8);}
+  hc.closePath();hc.fill();hc.strokeStyle='#40d0e8';hc.lineWidth=1.5;hc.stroke();
+  hc.fillStyle='#40d0e8';hc.fillRect(12,3,2,12);
+  hc.fillStyle='#a0f0ff';hc.beginPath();hc.moveTo(13,2);hc.lineTo(10,7);hc.lineTo(16,7);hc.closePath();hc.fill();
 }
 
 // ─── MAIN LOOP ───────────────────────────────────────────────────
