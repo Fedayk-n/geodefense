@@ -9,7 +9,158 @@ Plataforma alvo: HTML5/Safari no Mac → iOS futuramente via Xcode/Swift.
 
 ---
 
-## v10 — atual (`tower-defense.html`)
+## v12.5 — atual (`tower-defense.html`)
+
+### Visual — Fundo preto, sem pontinhos
+- Canvas agora é fundo preto puro (`#000000`) em vez de azul-marinho
+- Tiles de caminho mantêm leve diferenciação escura (`#0a1208`) com overlay dourado
+- Pontinhos verdes nos tiles disponíveis removidos completamente
+- Grid lines mais sutis (`#0c1620`)
+
+### Mechânica — Trojan libera Dórios mesmo se destruído antes dos 50%
+- Se o Cavalo de Troia for morto antes de atingir 50% do percurso, os 16 Dórios + 1 Ciclope são liberados imediatamente a partir do ponto de morte
+- Funciona também se morto durante a animação de abertura (90 frames)
+- Stat `trojansOpened` contabilizado normalmente
+
+### Balanceamento — Intervalo de spawn dos Dórios alargado
+- Intervalo entre cada Dório: 5–25f → **5–50f** (mais variação, saída mais imprevisível)
+
+---
+
+## v12.4 (`game/versions/tower-defense_v12.4.html`)
+
+### Balanceamento — Dórios reforçados
+- Quantidade: 8 → **16** por abertura de Cavalo
+- HP: 22 → **25** (+15%)
+- Velocidade: 1.65 → **1.32** (-20%)
+- Intervalo de spawn: 5–15f → **5–25f** (mais variado, saída mais caótica)
+
+---
+
+## v12.3 (`game/versions/tower-defense_v12.3.html`)
+
+### Layout — Poseidon no painel inferior
+Botão de Sacrifício a Poseidon movido para o painel de torres (entre o card de detalhes e os botões Pausar/Próxima Onda). Canvas volta a ser direto no main-row sem wrapper de coluna. Msg de status vira linha pequena abaixo do botão Poseidon.
+
+### Zeus — botão HUD removido, toggle interno na aba
+Botão "⚡ Zeus" sumiu da barra superior. A aba "⚡ Zeus" no painel lateral agora tem um botão toggle em largura total que indica o estado (inativo → fundo transparente; ativo → fundo âmbar, texto escuro).
+
+### Poseidon — tiles mais opacos
+Alpha das tiles do caminho aumentado de 0.55 para 0.78.
+
+### Dórios — spawn irregular
+Intervalo entre cada Dório varia aleatoriamente entre 5 e 15 frames (antes era fixo 10). Saída mais orgânica e caótica.
+
+---
+
+## v12.2 (`game/versions/tower-defense_v12.2.html`)
+
+### Dórios — spawn escalonado + visual quadrado + som de multidão
+Os 8 Dórios saem um a cada 10 frames (≈6/s) enquanto o Cavalo continua marchando, em vez de todos sobrepostos de uma vez. Visual alterado para quadradinhos marrons com detalhe de escudo horizontal — categoria visual distinta dos Ciclopes. Som de multidão ao abrir: 6 vozes sawtooth sobrepostas com pitch aleatório.
+
+### Trojan — armadura alta em vez de invulnerabilidade
+Armadura fixa de 28 (≈70% do dano base de Ájax) desde o spawn. Imune a slow/gelo (é de madeira). Ao abrir e liberar os filhos, perde a armadura (armor → 0) mas mantém imunidade ao slow. Visual: apenas glow dourado durante a abertura; sem mais borda azul.
+
+### Layout — Poseidon abaixo do canvas
+Sacrifício a Poseidon movido para baixo do mapa (coluna canvas), fora do painel inferior de torres. Resolve o deslocamento do HUD causado pelo crescimento do painel lateral.
+
+### Roadmap — dois itens adicionados
+Fundo preto sem pontinhos e labirinto mais longo adicionados ao backlog no CLAUDE.md.
+
+---
+
+## v12.1 (`game/versions/tower-defense_v12.1.html`)
+
+### Cavalo de Troia — invulnerabilidade pré-abertura
+Trojan é imune a projéteis enquanto não atingir 50% do percurso e durante o período de abertura (openTimer). Visual: borda branco-azulada pulsante no estado de marcha; borda dourada durante abertura. Balas deflectidas geram partículas marrons. Garante que os Dórios sempre sejam liberados.
+
+### Side panel — 3 abas no topo
+Reestruturado: barra de abas no topo do painel com "Onda", "Estatísticas" e "⚡ Zeus". Cada aba ocupa toda a área abaixo da barra. A aba "Onda" reúne onda atual + invasores + próxima onda em sequência vertical.
+
+### Modo Zeus — movido para aba
+Controle de Zeus saiu do topo do painel e virou terceira aba. Campo de edição de ouro removido (torres e Poseidon já são gratuitos automaticamente). Botão "Ir para esta Onda" em largura completa, select de onda com espaço suficiente. Ativar Zeus via botão HUD abre a aba automaticamente.
+
+### Poseidon — cores invertidas
+Frente da onda agora é a mais clara (`#80c8f8` espuma), seguida de azul médio, com a parte traseira mais escura (`#102060`). Antes estava ao contrário.
+
+### Poseidon — gratuito no Zeus mode
+`activateTsunami()` ignora custo e verificação de ouro quando `zeusMode=true`. Botão mostra "Gratuito (Zeus ⚡)".
+
+---
+
+## v12 (`game/versions/tower-defense_v12.html`)
+
+### Sistema de Estatísticas
+Objeto `stats` rastreia ao longo de toda a partida: abates e dano por herói, ouro ganho/gasto, vidas perdidas, Poseidon invocado, Cavalos abertos. Exibido no painel lateral (aba "Estatísticas") e na tela de fim de jogo.
+
+### Cavalo de Troia + Dórios (novos inimigos)
+- **Trojan** (`type:'trojan'`): pentágono marrom (`#8B5E3C`). Para ao atingir 50% do percurso, aguarda 90 frames (animação pulsante dourada) e libera 8 Dórios + 1 Ciclope via `spawnTrojanChildren`.
+- **Dorian** (`type:'dorian'`): círculo pequeno (`#c87840`), velocidade 1.65 (mais rápido de todos).
+- Aparece nas ondas 4 e 10.
+
+### 12 Ondas
+WAVE_DEFS reescrito com 12 ondas e pool embaralhado (Fisher-Yates) para mistura orgânica. Monstros mistos (`mixed:[]`) são embaralhados com os principais; mini-chefe aparece ao final com gap de spawn.
+
+### Poseidon — Visual Aprimorado
+- `pathCellDist` (Map cell→distância ao longo do caminho) calculado em `setActivePath`.
+- Tsunami coloriza tiles do caminho em gradiente azul (3 faixas: `#1040a0 → #2060d0 → #60a8f0`) conforme avança.
+- Substituídas constantes antigas por `TSUNAMI_PUSH_PER_TILE=50`, `TSUNAMI_TILE_WIDTH=40`, `TSUNAMI_NUM_TILES=3`.
+- `tsunami.hitZone` agora é array de 3 Sets independentes (uma por tile de onda).
+
+### Poseidon — UI com Cooldown e Custo
+- Cooldown de 2400 frames (~40s) após cada uso.
+- Custo em ouro proporcional ao cooldown restante (100→0 ouro conforme cooldown decai).
+- Botão mostra estado: "Disponível na onda 3" / "⏱ Xs | 💰N ouro" / "Gratuito".
+
+### UI de Torres Redesenhada
+- Botões verticais (50×50 ícone + custo embaixo) em fileira horizontal.
+- Card de detalhe lateral com nome, epíteto e 3 barras relativas (Dano / Alcance / Cadência).
+- Dados do card definidos em `TOWER_CARD_DATA`.
+
+### Modo Zeus Reestruturado
+- Painel Zeus movido para o topo do side-panel (visível só quando ativo).
+- Controles: campo ouro, select de onda (com descrição dinâmica), botão ▶.
+- Zeus ativo: vidas mostram `∞`, sem game over, sem dedução de ouro/vidas.
+
+### Aba de Estatísticas no Side Panel
+- Tabs "Próxima Onda" e "Estatísticas" no rodapé do painel lateral.
+- Aba de stats atualiza a cada 10 frames.
+
+### Tela de Fim com Stats
+- `showOverlay` aceita parâmetro `withStats` (padrão `false`).
+- Vitória e derrota exibem o resumo completo da partida no overlay.
+
+---
+
+## v11 (`game/versions/tower-defense_v11.html`)
+
+### Atalante — slow parcial (rework)
+Paralisia total substituída por lentidão: inimigo reduzido a **25% da velocidade** durante o slow.
+- Duração aumentada: 45 → **65 frames** (efeito líquido similar, mas inimigo se move visivelmente)
+- Anel de gelo giratório com opacidade reduzida (`0.4 + 0.2×sin`) para combinar com o movimento
+
+### Hárpia Sombria — nova inimiga (fast2) `→ ondas 6 e 9`
+Variante âmbar escuro da Hárpia com mecânica de **esquiva**: anula projéteis com 35–45% de chance enquanto não estiver sob slow. Atalante é o counter natural.
+- Onda 6: 6 Hárpias normais + 6 Sombrias intercaladas
+- Onda 9: 5 Hárpias normais + 13 Sombrias (maioria)
+- Visual: triângulo âmbar (`#b06820`) com asa animada; partícula dourada na esquiva
+
+### Cíclope Ancestral — novo inimigo (basic2) `→ ondas 3 e 7`
+Variante vermelho-escuro do Cíclope com **regeneração de HP**: recupera 0.3 HP/frame (~18 HP/s) enquanto não estiver sob slow. Obriga cobertura densa de torres ou uso de Atalante.
+- Onda 3: 10 Ciclopes + 2 Ancestrais misturados
+- Onda 7: 7 Ciclopes + 8 Ancestrais (maioria)
+- Visual: círculo `#c03060`, olho único (igual ao Ciclope), partículas verdes a cada 30 frames
+
+### Painel lateral — ondas mistas
+"Invasores desta onda" agora exibe um bloco por tipo quando a onda tem inimigos misturados, com ícone, stats e badge de habilidade especial ("Esquiva projéteis" / "Regenera HP").
+Preview da próxima onda também lista os tipos adicionais.
+
+### Sistema de spawn — ondas mistas
+`WAVE_DEFS` suporta campo `mixed`: array de grupos adicionais intercalados aleatoriamente (Fisher-Yates) com o grupo principal.
+
+---
+
+## v10 — (`tower-defense_10.html`)
 
 ### Atalante, a Caçadora — nova torre de suporte
 Torre de lentidão. Projéteis congelam o inimigo por **0.75s** (45 frames).

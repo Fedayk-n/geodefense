@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>GeoDefense — Olimpo</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0a1520;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 100vh; font-family: 'Courier New', monospace; color: #e0e8f0; overflow: hidden;
+  }
+  #game-wrapper { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  #hud {
+    display: flex; gap: 20px; align-items: center; background: #0f1f2e;
+    border: 1px solid #1e3a52; padding: 8px 20px; border-radius: 6px;
+    font-size: 13px; width: 1040px; justify-content: space-between;
+  }
+  .hud-item { display: flex; align-items: center; gap: 6px; }
+  .hud-label { color: #5a8aa0; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+  .hud-val { font-size: 16px; font-weight: bold; }
+  #gold-val { color: #f0c040; } #lives-val { color: #e05050; }
+  #wave-val { color: #50d0a0; } #score-val { color: #a080f0; }
+  #main-row { display: flex; gap: 10px; align-items: flex-start; }
+  #canvas { border: 1px solid #1e3a52; border-radius: 4px; cursor: crosshair; display: block; flex-shrink: 0; }
+  /* ── SIDE PANEL ── */
+  #side-panel {
+    width: 240px; min-height: 480px; background: #0c1a27;
+    border: 1px solid #1e3a52; border-radius: 4px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sp-section { border-bottom: 1px solid #1a3045; padding: 10px 12px; }
+  .sp-section:last-child { border-bottom: none; flex: 1; }
+  .sp-title { font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: #3a6080; margin-bottom: 8px; }
+  .sp-wave-num { font-size: 20px; font-weight: bold; color: #50d0a0; line-height: 1; }
+  .sp-wave-sub { font-size: 10px; color: #3a6080; margin-top: 2px; }
+  .sp-tab {
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: #3a6080; font-family: inherit; font-size: 9px;
+    text-transform: uppercase; letter-spacing: 2px; cursor: pointer; padding: 0 8px 4px 0;
+  }
+  .sp-tab.active { border-bottom-color: #50d0a0; color: #50d0a0; }
+  .enemy-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; background: #0f2030; border-radius: 4px; padding: 7px 8px; }
+  .enemy-icon-wrap { width: 32px; height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .enemy-stats { display: flex; flex-direction: column; gap: 3px; flex: 1; }
+  .enemy-name { font-size: 11px; font-weight: bold; }
+  .stat-bar-wrap { display: flex; align-items: center; gap: 5px; }
+  .stat-label { font-size: 9px; color: #3a6080; width: 28px; flex-shrink: 0; }
+  .stat-bar-bg { flex: 1; height: 4px; background: #0a1820; border-radius: 2px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  .stat-val { font-size: 9px; color: #5a8aa0; width: 30px; text-align: right; flex-shrink: 0; }
+  .enemy-count-badge { background: #1a3040; border: 1px solid #2a5060; border-radius: 10px; padding: 1px 6px; font-size: 10px; color: #80c0d0; flex-shrink: 0; }
+  .wave-progress-wrap { margin-top: 6px; }
+  .wave-progress-label { font-size: 9px; color: #3a6080; margin-bottom: 3px; }
+  .wave-progress-bg { height: 4px; background: #0a1820; border-radius: 2px; overflow: hidden; }
+  .wave-progress-fill { height: 100%; background: #50d0a0; border-radius: 2px; transition: width 0.2s; }
+  /* ── BOTTOM PANEL ── */
+  #panel { display: flex; gap: 10px; width: 1040px; align-items: center; }
+  .tower-btn {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 10px; min-width: 70px;
+    border: 2px solid transparent; border-radius: 6px; background: #0f1f2e;
+    color: #e0e8f0; cursor: pointer; font-family: inherit;
+    transition: all 0.15s; user-select: none;
+  }
+  .tower-btn:hover { background: #162e44; }
+  .tower-btn.selected { border-color: #50d0ff; background: #0e2a40; }
+  .tower-btn .icon { width: 50px; height: 50px; flex-shrink: 0; }
+  .tower-btn .cost { color: #f0c040; font-size: 12px; margin-top: 4px; }
+  /* Tower detail card */
+  #tower-detail-card {
+    background: #0c1a27; border: 1px solid #1e3a52; border-radius: 6px;
+    padding: 10px 12px; min-width: 180px; flex: 1;
+  }
+  .tdc-bar-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .tdc-bar-lbl { font-size: 9px; color: #3a6080; width: 60px; flex-shrink: 0; }
+  .tdc-bar { flex: 1; height: 5px; background: #0a1820; border-radius: 2px; overflow: hidden; }
+  .tdc-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+  #msg { flex: 1; text-align: right; font-size: 11px; color: #3a6080; }
+  #wave-btn {
+    padding: 8px 18px; background: #1a4a2a; border: 1px solid #2a8a4a;
+    border-radius: 6px; color: #50e080; font-family: inherit; font-size: 12px;
+    cursor: pointer; transition: all 0.15s; white-space: nowrap;
+  }
+  #wave-btn:hover { background: #205a32; }
+  #wave-btn:disabled { opacity: 0.4; cursor: default; }
+  /* ── SACRIFÍCIOS ── */
+  #sacrifices-wrap { display: flex; flex-direction: column; gap: 4px; }
+  .sacrifice-label { font-size: 9px; text-transform: uppercase; letter-spacing: 2px; color: #3a6080; }
+  .sacrifice-btn {
+    display: flex; align-items: center; gap: 8px; padding: 7px 12px;
+    border: 1px solid #1a4060; border-radius: 6px; background: #081828;
+    color: #80c0ff; cursor: pointer; font-family: inherit; font-size: 11px;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .sacrifice-btn:hover { background: #0e2a44; border-color: #2a6090; }
+  .sacrifice-btn:active { background: #102030; }
+  .sacrifice-btn .sac-icon { font-size: 16px; }
+  .sacrifice-btn .sac-name { font-weight: bold; font-size: 12px; color: #60b0f0; letter-spacing: 0.5px; }
+  .sacrifice-btn .sac-cost { font-size: 10px; color: #f0c040; }
+  /* ── OVERLAY ── */
+  #overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(5,10,18,0.88); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 12px; z-index: 10; border-radius: 4px;
+  }
+  #overlay h1 { font-size: 36px; letter-spacing: 4px; }
+  #overlay p { color: #5a8aa0; font-size: 14px; }
+  #start-btn {
+    padding: 12px 32px; background: #1a4a2a; border: 1px solid #2a8a4a;
+    border-radius: 6px; color: #50e080; font-family: inherit; font-size: 15px;
+    cursor: pointer; letter-spacing: 2px;
+  }
+  #canvas-wrap { position: relative; }
+  .dmg-float { position: absolute; pointer-events: none; font-family: 'Courier New', monospace; font-weight: bold; font-size: 13px; text-shadow: 0 1px 3px #000; animation: floatUp 0.9s ease-out forwards; }
+  @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-36px)} }
+  .es-row { font-size: 12px; color: #a0c0d0; margin: 3px 0; }
+</style>
+</head>
+<body>
+<div id="game-wrapper">
+  <div id="hud">
+    <div class="hud-item"><span class="hud-label">Ouro</span><span class="hud-val" id="gold-val">150</span></div>
+    <div class="hud-item"><span class="hud-label">Vidas</span><span class="hud-val" id="lives-val">20</span></div>
+    <div class="hud-item"><span class="hud-label">Onda</span><span class="hud-val" id="wave-val">0 / 12</span></div>
+    <div class="hud-item"><span class="hud-label">Score</span><span class="hud-val" id="score-val">0</span></div>
+    <span style="font-size:12px;color:#4a9ab8;letter-spacing:2px;align-self:center;font-weight:bold">v12.2</span>
+    <button id="zeus-btn" onclick="toggleZeus()" style="padding:4px 10px;background:#0f1f2e;border:1px solid #1e3a52;border-radius:4px;color:#5a8aa0;font-family:inherit;font-size:11px;cursor:pointer;transition:all 0.15s">⚡ Zeus</button>
+  </div>
+  <div id="main-row">
+    <div style="display:flex;flex-direction:column;gap:8px">
+    <div id="canvas-wrap">
+      <canvas id="canvas" width="780" height="480"></canvas>
+      <div id="overlay">
+        <h1 style="color:#50d0ff">GEO<span style="color:#f0a030">DEFENSE</span></h1>
+        <p style="color:#a080c0;font-size:16px;letter-spacing:2px">— Olimpo —</p>
+        <p>Posicione heróis nos quadrados verdes • Monstros seguem o caminho</p>
+        <p style="font-size:11px;color:#3a6080">Ájax: golpes pesados &nbsp;|&nbsp; Aquiles: rajadas velozes &nbsp;|&nbsp; Atalante: congela inimigos</p>
+        <button id="start-btn" onclick="startGame()">▶ INICIAR</button>
+      </div>
+    </div>
+    <div id="sacrifices-wrap">
+      <span class="sacrifice-label">Sacrifícios</span>
+      <button class="sacrifice-btn" id="poseidon-btn" onclick="activateTsunami()">
+        <span class="sac-icon">🌊</span>
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <span class="sac-name">Sacrifício a Poseidon</span>
+          <span class="sac-cost" id="poseidon-cost-text">Disponível na onda 3</span>
+        </div>
+      </button>
+    </div>
+    </div><!-- /canvas-column -->
+    <div id="side-panel">
+      <!-- Tab bar -->
+      <div style="display:flex;border-bottom:1px solid #1a3045;padding:0 12px;flex-shrink:0">
+        <button class="sp-tab active" id="tab-wave" onclick="setStatsTab('wave')" style="padding:8px 10px 6px 0">Onda</button>
+        <button class="sp-tab" id="tab-stats" onclick="setStatsTab('stats')" style="padding:8px 10px 6px 0">Estatísticas</button>
+        <button class="sp-tab" id="tab-zeus" onclick="setStatsTab('zeus')" style="padding:8px 0 6px 0">⚡ Zeus</button>
+      </div>
+      <!-- Tab: Onda -->
+      <div id="sp-wave-tab" style="flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+        <div>
+          <div class="sp-title">Onda Atual</div>
+          <div class="sp-wave-num" id="sp-wave-num">—</div>
+          <div class="sp-wave-sub" id="sp-wave-sub">Aguardando início...</div>
+          <div class="wave-progress-wrap" id="sp-progress-wrap" style="display:none">
+            <div class="wave-progress-label">Inimigos restantes</div>
+            <div class="wave-progress-bg"><div class="wave-progress-fill" id="sp-progress-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+        <div style="border-top:1px solid #0e2030;padding-top:8px">
+          <div class="sp-title">Invasores desta Onda</div>
+          <div id="sp-enemy-list"><div style="font-size:10px;color:#2a4050">Inicie uma onda para ver os invasores.</div></div>
+        </div>
+        <div style="border-top:1px solid #0e2030;padding-top:8px">
+          <div class="sp-title">Próxima Onda</div>
+          <div id="sp-next-content" style="font-size:10px;color:#2a4050">—</div>
+        </div>
+      </div>
+      <!-- Tab: Estatísticas -->
+      <div id="sp-stats-tab" style="display:none;flex:1;overflow-y:auto;padding:10px 12px">
+        <div id="sp-stats-content"></div>
+      </div>
+      <!-- Tab: Zeus -->
+      <div id="sp-zeus-tab" style="display:none;flex:1;padding:10px 12px;overflow-y:auto">
+        <div class="sp-title" style="color:#f0c040;margin-bottom:6px">⚡ Modo Zeus</div>
+        <div style="font-size:10px;color:#5a8aa0;line-height:1.6;margin-bottom:12px">Torres gratuitas.<br>Poseidon gratuito.<br>Sem perda de vidas.</div>
+        <div class="sp-title" style="margin-bottom:4px">Saltar para onda</div>
+        <select id="zeus-wave-sel" onchange="updateZeusWaveDesc()" style="width:100%;background:#0a1520;color:#80c0d0;border:1px solid #1a3040;font-family:inherit;font-size:11px;padding:5px 6px;border-radius:4px;margin-bottom:6px"></select>
+        <button onclick="zeusPlay()" style="width:100%;background:#1a1400;border:1px solid #806000;border-radius:4px;color:#f0e060;font-family:inherit;font-size:12px;padding:7px;cursor:pointer;transition:all 0.15s;margin-bottom:10px">▶ Ir para esta Onda</button>
+        <div id="zeus-wave-desc" style="font-size:10px;color:#5a8aa0;line-height:1.7;white-space:pre-line;border-top:1px solid #1a3045;padding-top:8px"></div>
+      </div>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="tower-controls" style="display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;gap:6px">
+        <button class="tower-btn selected" id="btn-cannon" onclick="selectTower('cannon')">
+          <canvas class="icon" id="icon-cannon"></canvas>
+          <span class="cost">80</span>
+        </button>
+        <button class="tower-btn" id="btn-gun" onclick="selectTower('gun')">
+          <canvas class="icon" id="icon-gun"></canvas>
+          <span class="cost">50</span>
+        </button>
+        <button class="tower-btn" id="btn-hunter" onclick="selectTower('hunter')">
+          <canvas class="icon" id="icon-hunter"></canvas>
+          <span class="cost">65</span>
+        </button>
+        <button class="tower-btn" id="btn-sell" onclick="selectTower('sell')">
+          <div style="font-size:24px;line-height:50px">🗑</div>
+          <span class="cost" style="color:#e05050">50%</span>
+        </button>
+      </div>
+      <div id="tower-detail-card">
+        <div style="display:flex;align-items:baseline;gap:6px;margin-bottom:6px">
+          <span id="tdc-name" style="font-size:13px;font-weight:bold"></span>
+          <span id="tdc-epithet" style="font-size:9px;color:#4a7090;font-style:italic"></span>
+        </div>
+        <div id="tdc-bars">
+          <div class="tdc-bar-row"><span class="tdc-bar-lbl">Dano</span><div class="tdc-bar"><div id="tdc-dmg" class="tdc-fill"></div></div></div>
+          <div class="tdc-bar-row"><span class="tdc-bar-lbl">Alcance</span><div class="tdc-bar"><div id="tdc-rng" class="tdc-fill"></div></div></div>
+          <div class="tdc-bar-row"><span class="tdc-bar-lbl">Cadência</span><div class="tdc-bar"><div id="tdc-spd" class="tdc-fill"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <span id="msg">Clique em um espaço verde para posicionar um herói</span>
+    <button id="pause-btn" onclick="togglePause()" style="padding:8px 14px;background:#1a2a3a;border:1px solid #2a4a5a;border-radius:6px;color:#80c0d0;font-family:inherit;font-size:12px;cursor:pointer;transition:all 0.15s">⏸ Pausar</button>
+    <button id="wave-btn" onclick="sendWave()" disabled>▶ Próxima Onda</button>
+  </div>
+</div>
+
+<script>
+const canvas  = document.getElementById('canvas');
+const ctx     = canvas.getContext('2d');
+const canvasWrap = document.getElementById('canvas-wrap');
+const W = canvas.width, H = canvas.height;
+const TILE = 40, ROWS = H / TILE;
+
+// ─── PATH ─────────────────────────────────────────────────────────
+const MAP_1_TILES = [
+  [0,3],[1,3],[2,3],[3,3],[4,3],[4,4],[4,5],[4,6],[4,7],
+  [5,7],[6,7],[7,7],[8,7],[9,7],[10,7],[10,6],[10,5],[10,4],[10,3],
+  [11,3],[12,3],[13,3],[14,3],[14,4],[14,5],[14,6],[14,7],[14,8],[14,9],
+  [13,9],[12,9],[11,9],[10,9],[9,9],[8,9],[7,9],[6,9],[5,9],[4,9],[3,9],
+  [2,9],[2,10],[2,11],[2,12]
+];
+let pathSet, waypoints, segLengths, cumLengths, TOTAL_PATH_LEN;
+let pathCellDist = new Map();
+
+function attemptPath() {
+  const used=new Set(); const tiles=[];
+  const add=(c,r)=>{ const k=`${c},${r}`; if(!used.has(k)){used.add(k);tiles.push([c,r]);return true;} return false; };
+  let c=0, r=2+Math.floor(Math.random()*6);
+  add(c,r); let lastVDir=0;
+  while(c<15){
+    const hLen=3+Math.floor(Math.random()*4);
+    for(let i=0;i<hLen&&c<15;i++){c++;add(c,r);}
+    if(c>=15) break;
+    let vDir;
+    if(r<=2) vDir=1; else if(r>=9) vDir=-1; else vDir=(lastVDir===1?-1:1);
+    lastVDir=vDir;
+    const vLen=2+Math.floor(Math.random()*3);
+    for(let i=0;i<vLen;i++){
+      const nr=r+vDir; if(nr<1||nr>10) break;
+      r=nr; add(c,r);
+    }
+  }
+  while(c<16){c++;add(c,r);}
+  while(r<12){r++;add(c,r);}
+  return tiles;
+}
+function generateRandomPath() {
+  let tiles, attempts=0;
+  do { tiles=attemptPath(); attempts++; } while(tiles.length<36 && attempts<20);
+  return tiles;
+}
+function setActivePath(tiles) {
+  pathSet   = new Set(tiles.map(([c,r])=>`${c},${r}`));
+  waypoints = tiles.map(([c,r])=>({ x:c*TILE+TILE/2, y:r*TILE+TILE/2 }));
+  segLengths=[]; cumLengths=[0];
+  for(let i=1;i<waypoints.length;i++){
+    const dx=waypoints[i].x-waypoints[i-1].x, dy=waypoints[i].y-waypoints[i-1].y;
+    const len=Math.sqrt(dx*dx+dy*dy);
+    segLengths.push(len); cumLengths.push(cumLengths[i-1]+len);
+  }
+  TOTAL_PATH_LEN=cumLengths[cumLengths.length-1];
+  pathCellDist=new Map();
+  tiles.forEach(([c,r],i)=>pathCellDist.set(`${c},${r}`,cumLengths[i]));
+}
+setActivePath(MAP_1_TILES);
+
+// ─── GAME STATE ───────────────────────────────────────────────────
+let gold, lives, score, wave, gameRunning, gameOver, gameWon;
+let towers=[], enemies=[], bullets=[], particles=[], dyingTowers=[];
+let selectedType='cannon';
+let betweenWaves=true;
+let spawnQueue=[], spawnTick=0, SPAWN_INTERVAL;
+let waveTotal=0, waveKilled=0;
+let hoverTile=null;
+let tsunami=null, tsunamiIntensity=0;
+let waveCountdown=0;
+let paused=false, zeusMode=false;
+let poseidonCooldown=0;
+let activeStatsTab='next';
+
+// ─── STATS ────────────────────────────────────────────────────────
+let stats={};
+function resetStats() {
+  stats={
+    killsByTower:  {cannon:0,gun:0,hunter:0},
+    damageByTower: {cannon:0,gun:0,hunter:0},
+    towersBuilt:   {cannon:0,gun:0,hunter:0},
+    goldEarned:0, goldSpent:0, livesLost:0,
+    poseidonUsed:0, trojansOpened:0,
+  };
+}
+
+// ─── DEFINITIONS ─────────────────────────────────────────────────
+const TOWER_DEFS = {
+  cannon: { cost:80, baseDmg:40, dmgSpread:0.2, range:110, rate:90,  color:'#50aaff', bullet:{speed:5,radius:5,color:'#50aaff'} },
+  gun:    { cost:50, baseDmg:12, dmgSpread:0.2, range:80,  rate:22,  color:'#f0a030', bullet:{speed:8,radius:3,color:'#ffd060'} },
+  hunter: { cost:65, baseDmg:7,  dmgSpread:0.2, range:100, rate:30,  color:'#40d0e8', slowDuration:65, bullet:{speed:10,radius:3,color:'#a0f0ff'} },
+};
+const TOWER_CARD_DATA = {
+  cannon: {name:'Ájax',     epithet:'o Colosso',          color:'#50aaff', bars:{dmg:100,rng:85,spd:30}},
+  gun:    {name:'Aquiles',  epithet:'o Veloz',            color:'#f0a030', bars:{dmg:28, rng:60,spd:90}},
+  hunter: {name:'Atalante', epithet:'a Caçadora',         color:'#40d0e8', bars:{dmg:18, rng:75,spd:60}},
+  sell:   {name:'Retirar Torre', epithet:'50% ouro de volta', color:'#e05050', bars:null},
+};
+function rollDmg(def) {
+  return Math.max(1, Math.round(def.baseDmg*(1+(Math.random()*2-1)*def.dmgSpread)));
+}
+const MAX_HP=4200, MAX_SPEED=1.65, MAX_COUNT=20;
+const TYPE_META = {
+  basic:   {mythName:'Ciclope',           color:'#e04060', desc:'Equilibrado, perigoso em bando'},
+  basic2:  {mythName:'Cíclope Ancestral', color:'#c03060', desc:'Regenera HP — congele-o!'},
+  fast:    {mythName:'Hárpia',            color:'#e0a020', desc:'Veloz e esquiva, fraca'},
+  fast2:   {mythName:'Hárpia Sombria',    color:'#b06820', desc:'Esquiva projéteis fracos — congele-a!'},
+  heavy:   {mythName:'Minotauro',         color:'#8b4c18', desc:'Colossal, quase imparável'},
+  midas:   {mythName:'Midas',             color:'#f0c030', desc:'Armadura cresce com seu ouro!'},
+  boss:    {mythName:'Hidra',             color:'#e02020', desc:'A ameaça suprema do Olimpo'},
+  miniboss:{mythName:'Minos',             color:'#c060ff', desc:'Rei do labirinto — destrói heróis!'},
+  trojan:  {mythName:'Cavalo de Troia',   color:'#8B5E3C', desc:'Libera soldados ao meio do percurso!'},
+  dorian:  {mythName:'Dório',             color:'#c87840', desc:'Soldados liberados pelo Cavalo de Troia'},
+};
+
+const WAVE_DEFS = [
+  { count:8,  hp:60,   speed:0.8,  reward:8,  type:'basic',  armor:0, interval:80 },
+  { count:10, hp:85,   speed:1.0,  reward:9,  type:'basic',  armor:0, interval:75 },
+  { count:10, hp:100,  speed:0.8,  reward:10, type:'basic',  armor:2, interval:72,
+    mixed:[{count:2,hp:140,speed:0.8,reward:12,type:'basic2',armor:2,regenRate:0.3}] },
+  { count:6,  hp:80,   speed:0.9,  reward:8,  type:'basic',  armor:0, interval:75,
+    mixed:[{count:1,hp:280,speed:0.48,reward:35,type:'trojan',armor:5}] },
+  { count:10, hp:120,  speed:1.4,  reward:12, type:'fast',   armor:0, interval:60 },
+  { count:6,  hp:130,  speed:1.4,  reward:14, type:'fast',   armor:0, interval:58,
+    mixed:[{count:6,hp:145,speed:1.3,reward:14,type:'fast2',armor:1,dodgeChance:0.35}] },
+  { count:8,  hp:200,  speed:0.85, reward:15, type:'basic',  armor:3, interval:68,
+    mixed:[{count:5,hp:220,speed:0.85,reward:18,type:'basic2',armor:3,regenRate:0.3}] },
+  { count:10, hp:180,  speed:0.88, reward:12, type:'basic',  armor:2, interval:68,
+    miniboss:{type:'miniboss',hp:1000,speed:0.58,reward:80,armor:4} },
+  { count:10, hp:400,  speed:0.9,  reward:20, type:'heavy',  armor:6, interval:90 },
+  { count:10, hp:220,  speed:1.3,  reward:16, type:'fast2',  armor:1, interval:55, dodgeChance:0.45,
+    mixed:[{count:2,hp:300,speed:0.48,reward:35,type:'trojan',armor:5}] },
+  { count:5,  hp:500,  speed:0.85, reward:22, type:'heavy',  armor:7, interval:80,
+    mixed:[
+      {count:4,hp:280,speed:0.85,reward:18,type:'basic2',armor:4,regenRate:0.3},
+      {count:5,hp:260,speed:1.4, reward:16,type:'fast2', armor:2,dodgeChance:0.45}
+    ] },
+  { count:1,  hp:4200, speed:0.42, reward:150,type:'midas',  armor:0, interval:1 },
+];
+
+// ─── TSUNAMI CONSTANTS ────────────────────────────────────────────
+const TSUNAMI_DURATION      = 720;
+const TSUNAMI_PUSH_PER_TILE = 50;
+const TSUNAMI_TILE_WIDTH    = 40;
+const TSUNAMI_NUM_TILES     = 3;
+const TSUNAMI_WINDOW        = 120;
+
+// ─── INIT ─────────────────────────────────────────────────────────
+function initGame() {
+  gold=150; lives=20; score=0; wave=0;
+  towers=[]; enemies=[]; bullets=[]; particles=[]; dyingTowers=[];
+  betweenWaves=true; spawnQueue=[]; spawnTick=0;
+  waveTotal=0; waveKilled=0; tsunami=null; tsunamiIntensity=0;
+  waveCountdown=0; paused=false; poseidonCooldown=0; activeStatsTab='wave';
+  resetStats();
+  setActivePath(generateRandomPath());
+  populateZeusWaveSelect();
+  gameRunning=true; gameOver=false; gameWon=false;
+  setStatsTab('wave');
+  updateHUD(); updateSidePanel(); updatePoseidonBtn();
+  document.getElementById('wave-btn').disabled=false;
+}
+function startGame() { document.getElementById('overlay').style.display='none'; initGame(); loop(); }
+
+function selectTower(t) {
+  selectedType=t;
+  ['cannon','gun','hunter','sell'].forEach(id=>{ const b=document.getElementById('btn-'+id); if(b) b.classList.toggle('selected',id===t); });
+  updateTowerCard(t);
+}
+function updateTowerCard(type) {
+  const d=TOWER_CARD_DATA[type]; if(!d) return;
+  const nameEl=document.getElementById('tdc-name');
+  const epithetEl=document.getElementById('tdc-epithet');
+  const barsEl=document.getElementById('tdc-bars');
+  if(nameEl){nameEl.textContent=d.name;nameEl.style.color=d.color;}
+  if(epithetEl) epithetEl.textContent=d.epithet;
+  if(barsEl){
+    if(d.bars){
+      barsEl.style.display='';
+      document.getElementById('tdc-dmg').style.cssText=`width:${d.bars.dmg}%;background:${d.color}`;
+      document.getElementById('tdc-rng').style.cssText=`width:${d.bars.rng}%;background:${d.color}`;
+      document.getElementById('tdc-spd').style.cssText=`width:${d.bars.spd}%;background:${d.color}`;
+    } else { barsEl.style.display='none'; }
+  }
+}
+function populateZeusWaveSelect() {
+  const sel=document.getElementById('zeus-wave-sel'); if(!sel) return;
+  sel.innerHTML='';
+  WAVE_DEFS.forEach((def,i)=>{
+    const m=TYPE_META[def.type]||TYPE_META.basic;
+    const extras=def.mixed?def.mixed.map(x=>`+ ${TYPE_META[x.type]?.mythName||x.type}`).join(' '):'';
+    const boss=def.miniboss?`+ ${TYPE_META[def.miniboss.type]?.mythName||'?'}`:'';
+    const opt=document.createElement('option');
+    opt.value=i+1;
+    opt.textContent=`Onda ${i+1} — ${m.mythName} ${extras} ${boss}`.trim().replace(/\s+/g,' ');
+    sel.appendChild(opt);
+  });
+  updateZeusWaveDesc();
+}
+function updateZeusWaveDesc() {
+  const sel=document.getElementById('zeus-wave-sel');
+  const desc=document.getElementById('zeus-wave-desc');
+  if(!sel||!desc) return;
+  const def=WAVE_DEFS[+sel.value-1]; if(!def){desc.textContent='';return;}
+  const m=TYPE_META[def.type]||TYPE_META.basic;
+  let text=`${m.mythName} ×${def.count}  HP ${def.hp}  Vel ${def.speed}`;
+  if(def.mixed) def.mixed.forEach(x=>{const mm=TYPE_META[x.type];text+=`\n${mm?.mythName||x.type} ×${x.count}`;});
+  if(def.miniboss){const mb=TYPE_META[def.miniboss.type];text+=`\n${mb?.mythName||'?'} (mini-chefe)`;}
+  desc.textContent=text;
+}
+
+function setStatsTab(tab) {
+  activeStatsTab=tab;
+  document.getElementById('sp-wave-tab').style.display=tab==='wave'?'flex':'none';
+  document.getElementById('sp-stats-tab').style.display=tab==='stats'?'flex':'none';
+  document.getElementById('sp-zeus-tab').style.display=tab==='zeus'?'block':'none';
+  ['wave','stats','zeus'].forEach(t=>{
+    const el=document.getElementById('tab-'+t);if(el)el.classList.toggle('active',t===tab);
+  });
+  if(tab==='stats') updateStatsPanel();
+}
+function updateStatsPanel() {
+  const el=document.getElementById('sp-stats-content'); if(!el) return;
+  el.innerHTML=`<div style="font-size:10px;color:#5a8aa0;line-height:2">
+    <div>⚔ Abates</div>
+    <div style="color:#80c0d0;padding-left:8px">Ájax: <b>${stats.killsByTower.cannon}</b> &nbsp; Aquiles: <b>${stats.killsByTower.gun}</b> &nbsp; Atalante: <b>${stats.killsByTower.hunter}</b></div>
+    <div>💥 Dano</div>
+    <div style="color:#80c0d0;padding-left:8px">Ájax: <b>${stats.damageByTower.cannon}</b> &nbsp; Aquiles: <b>${stats.damageByTower.gun}</b></div>
+    <div style="color:#80c0d0;padding-left:8px">Atalante: <b>${stats.damageByTower.hunter}</b></div>
+    <div>💰 Ganho: <b style="color:#f0c040">${stats.goldEarned}</b> &nbsp; Gasto: <b style="color:#e08040">${stats.goldSpent}</b></div>
+    <div>❤ Vidas perdidas: <b style="color:#e05050">${stats.livesLost}</b></div>
+    <div>🌊 Poseidon: <b>${stats.poseidonUsed}×</b></div>
+    ${stats.trojansOpened>0?`<div>🐴 Cavalos abertos: <b>${stats.trojansOpened}</b></div>`:''}
+  </div>`;
+}
+function buildEndStats() {
+  return `<div style="text-align:left;max-width:360px">
+    <div class="es-row">⚔ Abates: Ájax <b>${stats.killsByTower.cannon}</b> | Aquiles <b>${stats.killsByTower.gun}</b> | Atalante <b>${stats.killsByTower.hunter}</b></div>
+    <div class="es-row">💥 Dano: Ájax <b>${stats.damageByTower.cannon}</b> | Aquiles <b>${stats.damageByTower.gun}</b> | Atalante <b>${stats.damageByTower.hunter}</b></div>
+    <div class="es-row">💰 Ganho: <b style="color:#f0c040">${stats.goldEarned}</b> &nbsp; Gasto: <b style="color:#e08040">${stats.goldSpent}</b></div>
+    <div class="es-row">❤ Vidas perdidas: <b style="color:#e05050">${stats.livesLost}</b></div>
+    <div class="es-row">🌊 Poseidon invocado: <b>${stats.poseidonUsed}×</b></div>
+    ${stats.trojansOpened>0?`<div class="es-row">🐴 Cavalos abertos: <b>${stats.trojansOpened}</b></div>`:''}
+  </div>`;
+}
+
+// ─── WAVE SPAWNING ────────────────────────────────────────────────
+function sendWave() {
+  if(!betweenWaves||wave>=WAVE_DEFS.length) return;
+  waveCountdown=0; betweenWaves=false;
+  document.getElementById('wave-btn').disabled=true;
+  const def=WAVE_DEFS[wave]; wave++;
+  spawnQueue=[];
+  const pool=[];
+  for(let i=0;i<def.count;i++) pool.push({...def});
+  if(def.mixed) for(const m of def.mixed) for(let i=0;i<m.count;i++) pool.push({...m});
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  for(const e of pool) spawnQueue.push(e);
+  if(def.miniboss){spawnQueue.push({_gap:true});spawnQueue.push({...def.miniboss,_isMiniboss:true});}
+  waveTotal=pool.length+(def.miniboss?1:0);
+  waveKilled=0; SPAWN_INTERVAL=def.interval; spawnTick=0;
+  updateHUD(); updateSidePanel();
+}
+
+function getMidasColor(g) {
+  const t=Math.min(1,Math.max(0,(g-100)/900));
+  return `rgb(${Math.round(80+t*140)},${Math.round(80+t*92)},${Math.round(80-t*48)})`;
+}
+function _makeEnemy(def, x, y, wpIdx) {
+  const colors={
+    basic:{body:'#e04060',eye:'#ff80a0'},basic2:{body:'#c03060',eye:'#ff6090'},
+    fast:{body:'#e0a020',eye:'#ffe060'},fast2:{body:'#b06820',eye:'#ffc060'},
+    heavy:{body:'#7a4018',eye:'#c07838'},midas:{body:'#d4a800',eye:'#ffe060'},
+    boss:{body:'#e02020',eye:'#ff6060'},miniboss:{body:'#9040d0',eye:'#d080ff'},
+    trojan:{body:'#8B5E3C',eye:'#c87040'},dorian:{body:'#c87840',eye:'#ffe080'},
+  };
+  const c=colors[def.type]||colors.basic;
+  const radius=def.type==='dorian'?8:def.type==='trojan'?22:def.type==='miniboss'?20:def.type==='boss'?18:def.type==='heavy'?15:def.type==='midas'?16:(def.type==='fast'||def.type==='fast2')?9:12;
+  const armor=def.type==='midas'?Math.floor(gold*0.15):def.type==='trojan'?28:(def.armor||0);
+  const bodyColor=def.type==='midas'?getMidasColor(gold):c.body;
+  return {
+    x,y,wpIdx,hp:def.hp,maxHp:def.hp,speed:def.speed,reward:def.reward,
+    color:bodyColor,eyeColor:c.eye,radius,eyeBlink:Math.floor(Math.random()*80),
+    type:def.type,armor,dead:false,dragRemaining:0,
+    dodgeChance:def.dodgeChance||0,regenRate:def.regenRate||0,regenTick:0,
+    midasArmorTimer:def.type==='midas'?600:0,midasFrozen:0,
+    minosDmgByTower:new Map(),minosCheckedTowers:new Set(),
+    minosStunTimer:0,minosPendingDestroy:null,minosDestroyedCount:0,
+    slowTimer:0,spawned:false,openTimer:0,
+  };
+}
+function spawnEnemy(def) {
+  enemies.push(_makeEnemy(def, waypoints[0].x, waypoints[0].y, 1));
+}
+function spawnEnemyAtDist(def, startDist) {
+  const pos=posAtDist(startDist);
+  enemies.push(_makeEnemy(def, pos.x, pos.y, Math.min(pos.seg+1, waypoints.length-1)));
+}
+function playDorianSound() {
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<6;i++){
+      setTimeout(()=>{
+        const osc=ac.createOscillator(),gain=ac.createGain();
+        osc.type='sawtooth';
+        const freq=200+Math.random()*250;
+        osc.frequency.setValueAtTime(freq,ac.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freq*0.55,ac.currentTime+0.13);
+        gain.gain.setValueAtTime(0.065,ac.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.16);
+        osc.connect(gain);gain.connect(ac.destination);
+        osc.start();osc.stop(ac.currentTime+0.16);
+      },i*22+Math.floor(Math.random()*12));
+    }
+    setTimeout(()=>ac.close(),700);
+  }catch(e){}
+}
+
+// ─── PATH UTILITIES ───────────────────────────────────────────────
+function distAlongPath(e) {
+  if(e.wpIdx===0) return 0;
+  const base=cumLengths[Math.max(0,e.wpIdx-1)];
+  const prev=waypoints[e.wpIdx-1];
+  const dx=e.x-prev.x,dy=e.y-prev.y;
+  return base+Math.sqrt(dx*dx+dy*dy);
+}
+function posAtDist(d) {
+  d=Math.max(0,Math.min(d,TOTAL_PATH_LEN));
+  for(let i=0;i<segLengths.length;i++){
+    if(d<=segLengths[i]){
+      const t=d/segLengths[i];
+      return {x:waypoints[i].x+(waypoints[i+1].x-waypoints[i].x)*t,y:waypoints[i].y+(waypoints[i+1].y-waypoints[i].y)*t,seg:i};
+    }
+    d-=segLengths[i];
+  }
+  return {x:waypoints[waypoints.length-1].x,y:waypoints[waypoints.length-1].y,seg:waypoints.length-2};
+}
+function pushEnemyBack(e,amount) {
+  let d=Math.max(0,distAlongPath(e)-amount), acc=0;
+  for(let i=0;i<segLengths.length;i++){
+    if(acc+segLengths[i]>=d){
+      const t=(d-acc)/segLengths[i];
+      e.x=waypoints[i].x+(waypoints[i+1].x-waypoints[i].x)*t;
+      e.y=waypoints[i].y+(waypoints[i+1].y-waypoints[i].y)*t;
+      e.wpIdx=i+1; return;
+    }
+    acc+=segLengths[i];
+  }
+  e.x=waypoints[0].x;e.y=waypoints[0].y;e.wpIdx=1;
+}
+
+// ─── POSEIDON / TSUNAMI ───────────────────────────────────────────
+function poseidonCost() {
+  return poseidonCooldown>0?Math.ceil(poseidonCooldown/2400*100):0;
+}
+function activateTsunami() {
+  if(tsunami) return;
+  if(wave<3){document.getElementById('msg').textContent='⚠ Poseidon só escuta a partir da onda 3!';return;}
+  if(!zeusMode){
+    const cost=poseidonCost();
+    if(cost>gold){document.getElementById('msg').textContent='⚠ Ouro insuficiente!';return;}
+    if(cost>0){gold-=cost;updateHUD();}
+  }
+  poseidonCooldown=2400;
+  stats.poseidonUsed++;
+  tsunami={frame:0,duration:TSUNAMI_DURATION,lightning:[],hitZone:[new Set(),new Set(),new Set()]};
+  playWaveSound();
+  updatePoseidonBtn();
+}
+function updatePoseidonBtn() {
+  const el=document.getElementById('poseidon-cost-text');
+  const btn=document.getElementById('poseidon-btn');
+  if(!el||!btn) return;
+  if(wave<3){el.textContent='Disponível na onda 3';btn.style.opacity='0.4';}
+  else if(zeusMode){el.textContent='Gratuito (Zeus ⚡)';btn.style.opacity='1';}
+  else if(poseidonCooldown>0){el.textContent=`⏱ ${Math.ceil(poseidonCooldown/60)}s  |  💰 ${poseidonCost()} ouro`;btn.style.opacity='1';}
+  else{el.textContent='Gratuito';btn.style.opacity='1';}
+}
+function getTsunamiIntensity(progress) {
+  if(progress<0.4) return (progress/0.4)*0.8;
+  if(progress<0.6) return 0.8;
+  return ((1-progress)/0.4)*0.8;
+}
+function updateTsunami() {
+  if(!tsunami) return;
+  tsunami.frame++;
+  const progress=tsunami.frame/tsunami.duration;
+  tsunamiIntensity=getTsunamiIntensity(progress);
+  if(tsunami.frame%8===0){
+    if(tsunamiIntensity>0.4){
+      tsunami.lightning=[];
+      for(let b=0;b<2;b++){
+        const sx=80+Math.random()*(W-160);
+        const bolt=[{x:sx,y:0}];let cx=sx,cy=0;
+        while(cy<H*0.55){cx+=(Math.random()-0.5)*50;cy+=18+Math.random()*18;bolt.push({x:cx,y:cy});}
+        tsunami.lightning.push(bolt);
+      }
+    } else tsunami.lightning=[];
+  }
+  const distFront=TOTAL_PATH_LEN*(1-progress);
+  for(const e of enemies){
+    if(e.dead) continue;
+    const ed=distAlongPath(e);
+    for(let z=0;z<TSUNAMI_NUM_TILES;z++){
+      const zStart=distFront+z*TSUNAMI_TILE_WIDTH, zEnd=zStart+TSUNAMI_TILE_WIDTH;
+      if(ed>=zStart&&ed<zEnd&&!tsunami.hitZone[z].has(e)){
+        tsunami.hitZone[z].add(e);
+        e.dragRemaining+=TSUNAMI_PUSH_PER_TILE;
+        spawnParticles(e.x,e.y,'#60a0ff',8);
+      }
+    }
+  }
+  if(tsunami.frame>=tsunami.duration){tsunami=null;tsunamiIntensity=0;}
+}
+
+// ─── AUDIO ───────────────────────────────────────────────────────
+function playWaveSound() {
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const buf=ac.createBuffer(1,ac.sampleRate*2.5,ac.sampleRate);
+    const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const src=ac.createBufferSource();src.buffer=buf;
+    const filt=ac.createBiquadFilter();filt.type='lowpass';
+    filt.frequency.setValueAtTime(600,ac.currentTime);
+    filt.frequency.exponentialRampToValueAtTime(180,ac.currentTime+2);
+    const gain=ac.createGain();
+    gain.gain.setValueAtTime(0,ac.currentTime);
+    gain.gain.linearRampToValueAtTime(0.25,ac.currentTime+0.4);
+    gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+2.5);
+    src.connect(filt);filt.connect(gain);gain.connect(ac.destination);
+    src.start();setTimeout(()=>ac.close(),3000);
+  }catch(e){}
+}
+function playDestroySound() {
+  try{
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    const osc=ac.createOscillator(),gain=ac.createGain();
+    osc.type='sawtooth';
+    osc.frequency.setValueAtTime(120,ac.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(30,ac.currentTime+0.4);
+    gain.gain.setValueAtTime(0.3,ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+0.4);
+    osc.connect(gain);gain.connect(ac.destination);
+    osc.start();osc.stop(ac.currentTime+0.4);
+    setTimeout(()=>ac.close(),600);
+  }catch(e){}
+}
+function destroyTowerByMinos(t,minos) {
+  const idx=towers.indexOf(t);if(idx===-1)return;
+  towers.splice(idx,1);
+  dyingTowers.push({type:t.type,col:t.col,row:t.row,angle:t.angle||0,fadeTimer:180});
+  spawnParticles(t.col*TILE+TILE/2,t.row*TILE+TILE/2,'#888888',20);
+  spawnParticles(t.col*TILE+TILE/2,t.row*TILE+TILE/2,'#c04020',10);
+  playDestroySound();
+  if(minos) minos.minosDestroyedCount++;
+}
+function updateDyingTowers() {
+  for(let i=dyingTowers.length-1;i>=0;i--){dyingTowers[i].fadeTimer--;if(dyingTowers[i].fadeTimer<=0)dyingTowers.splice(i,1);}
+}
+
+// ─── DAMAGE NUMBERS ───────────────────────────────────────────────
+function spawnDmgFloat(x,y,dmg,blocked) {
+  const el=document.createElement('div');el.className='dmg-float';
+  const cr=canvasWrap.getBoundingClientRect(),ccr=canvas.getBoundingClientRect();
+  el.style.left=(ccr.left-cr.left+x-14)+'px';el.style.top=(ccr.top-cr.top+y-20)+'px';
+  el.style.color=blocked?'#aaa':(dmg>=30?'#ff4040':dmg>=15?'#ffd060':'#80ff80');
+  el.textContent=blocked?`${dmg}▼`:dmg;
+  canvasWrap.appendChild(el);setTimeout(()=>el.remove(),900);
+}
+
+// ─── SIDE PANEL ───────────────────────────────────────────────────
+function updateSidePanel() {
+  const waveNum=document.getElementById('sp-wave-num');
+  const waveSub=document.getElementById('sp-wave-sub');
+  const enemyList=document.getElementById('sp-enemy-list');
+  const nextCont=document.getElementById('sp-next-content');
+  const progWrap=document.getElementById('sp-progress-wrap');
+  if(betweenWaves&&wave===0){
+    waveNum.textContent='—';waveSub.textContent='Aguardando início...';
+    enemyList.innerHTML='<div style="font-size:10px;color:#2a4050">Inicie uma onda para ver os invasores.</div>';
+    progWrap.style.display='none';
+  } else if(!betweenWaves){
+    const def=WAVE_DEFS[wave-1],m=TYPE_META[def.type]||TYPE_META.basic;
+    waveNum.textContent=`Onda ${wave}`;waveSub.textContent=m.desc;
+    progWrap.style.display='block';renderEnemyList(enemyList,def);
+  } else {
+    waveNum.textContent=`Onda ${wave} ✓`;waveSub.textContent='Aguardando próxima...';
+    progWrap.style.display='none';renderEnemyList(enemyList,WAVE_DEFS[wave-1]);
+  }
+  if(wave<WAVE_DEFS.length){
+    const next=WAVE_DEFS[wave],m=TYPE_META[next.type]||TYPE_META.basic;
+    nextCont.innerHTML=renderNextWave(next,m,wave+1);
+  } else {nextCont.innerHTML='<div style="font-size:10px;color:#2a4050">Última onda!</div>';}
+}
+function renderEnemyRow(type,count,hp,speed,armor,reward,canvasId) {
+  const m=TYPE_META[type]||TYPE_META.basic;
+  const hpPct=Math.round(hp/MAX_HP*100),spdPct=Math.round(speed/MAX_SPEED*100),cntPct=Math.round(count/MAX_COUNT*100);
+  const hpColor=hp>300?'#e05050':hp>150?'#d0a020':'#50d070';
+  const spdColor=speed>1.2?'#e09020':'#50aaff';
+  const armorInfo=armor>0?`<div style="font-size:9px;color:#80a0b0;margin-top:2px">🛡 Armadura: ${type==='midas'?'dinâmica (ouro×15%)':armor}</div>`:'';
+  const specials=[];
+  if(type==='fast2') specials.push(`<span style="color:#ffc060">Esquiva projéteis</span>`);
+  if(type==='basic2') specials.push(`<span style="color:#40e080">Regenera HP</span>`);
+  if(type==='trojan') specials.push(`<span style="color:#f0c040">Libera soldados no meio</span>`);
+  const specialInfo=specials.length?`<div style="font-size:9px;margin-top:2px">${specials.join(' · ')}</div>`:'';
+  return `<div class="enemy-row" style="margin-top:6px">
+    <div class="enemy-icon-wrap"><canvas id="${canvasId}" width="32" height="32"></canvas></div>
+    <div class="enemy-stats">
+      <div class="enemy-name" style="color:${m.color}">${m.mythName} <span class="enemy-count-badge">×${count}</span></div>
+      <div class="stat-bar-wrap"><span class="stat-label">HP</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${hpPct}%;background:${hpColor}"></div></div><span class="stat-val">${hp}</span></div>
+      <div class="stat-bar-wrap"><span class="stat-label">Vel.</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${spdPct}%;background:${spdColor}"></div></div><span class="stat-val">${speed.toFixed(1)}</span></div>
+      <div class="stat-bar-wrap"><span class="stat-label">Qtd.</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:${cntPct}%;background:#a080f0"></div></div><span class="stat-val">${count}</span></div>
+    </div></div>${armorInfo}${specialInfo}
+    <div style="font-size:9px;color:#3a6080;margin-top:2px">Recompensa: <span style="color:#f0c040">💰${reward}/un</span></div>`;
+}
+function renderEnemyList(container,def) {
+  const minibossInfo=def.miniboss?`<div style="font-size:9px;color:#f0c030;margin-top:3px">⚠ Mini-chefe: ${TYPE_META[def.miniboss.type]?.mythName||'?'} aparece ao final</div>`:'';
+  let html=renderEnemyRow(def.type,def.count,def.hp,def.speed,def.armor||0,def.reward,'sp-enemy-canvas-0');
+  if(def.mixed) def.mixed.forEach((x,i)=>{
+    html+=`<div style="border-top:1px solid #0e2030;margin-top:6px;padding-top:2px"></div>`;
+    html+=renderEnemyRow(x.type,x.count,x.hp,x.speed,x.armor||0,x.reward,`sp-enemy-canvas-${i+1}`);
+  });
+  html+=minibossInfo;
+  container.innerHTML=html;
+  setTimeout(()=>{
+    const ic0=document.getElementById('sp-enemy-canvas-0');
+    const m0=TYPE_META[def.type]||TYPE_META.basic;
+    if(ic0) drawMiniEnemy(ic0.getContext('2d'),def.type,m0.color,16,16);
+    if(def.mixed) def.mixed.forEach((x,i)=>{
+      const ic=document.getElementById(`sp-enemy-canvas-${i+1}`);
+      const mm=TYPE_META[x.type]||TYPE_META.basic;
+      if(ic) drawMiniEnemy(ic.getContext('2d'),x.type,mm.color,16,16);
+    });
+  },0);
+}
+function renderNextWave(def,m,num) {
+  const mb=def.miniboss?`<br><span style="color:#f0c030">⚠ Mini-chefe: ${TYPE_META[def.miniboss.type]?.mythName||'?'}</span>`:'';
+  const ar=def.armor>0?`<br>Armadura: <b style="color:#80c0d0">${def.type==='midas'?'dinâmica':def.armor}</b>`:'';
+  const totalCount=(def.count||0)+(def.mixed?.reduce((s,x)=>s+x.count,0)||0);
+  const mixedInfo=def.mixed?def.mixed.map(x=>{const mm=TYPE_META[x.type];return`<br><span style="color:${mm?.color||'#aaa'};font-size:9px">+ ${x.count}× ${mm?.mythName||x.type}</span>`;}).join(''):'';
+  return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+    <span style="font-size:12px;font-weight:bold;color:${m.color}">${m.mythName}</span>
+    <span style="font-size:10px;color:#3a6080">Onda ${num}</span></div>
+    <div style="font-size:10px;color:#5a8aa0;line-height:1.8">Qtd: <b style="color:#a080f0">${totalCount}</b> &nbsp; HP: <b style="color:#e08080">${def.hp}</b><br>
+    Vel: <b style="color:#e0a040">${def.speed.toFixed(1)}</b> &nbsp; 💰<b style="color:#f0c040">${def.reward}/un</b>${ar}${mixedInfo}${mb}</div>`;
+}
+function drawMiniEnemy(c,type,color,cx,cy) {
+  const r=11;c.fillStyle=color;
+  if(type==='miniboss'||type==='boss'){
+    c.beginPath();c.moveTo(cx,cy-r);c.lineTo(cx+r,cy);c.lineTo(cx,cy+r);c.lineTo(cx-r,cy);c.closePath();c.fill();
+    c.strokeStyle=type==='miniboss'?'#d080ff':'#ff6060';c.lineWidth=1.5;c.stroke();
+    if(type==='miniboss'){c.strokeStyle='#e0c0ff';c.lineWidth=1.5;[-0.5,0,0.5].forEach(a=>{c.beginPath();c.moveTo(cx+Math.sin(a)*r*0.6,cy-r*0.4);c.lineTo(cx+Math.sin(a)*r*0.4,cy-r*1.0);c.stroke();});}
+  } else if(type==='heavy'){
+    c.beginPath();for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;i===0?c.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}c.closePath();c.fill();
+    c.strokeStyle='#c07838';c.lineWidth=1.5;c.stroke();
+    c.strokeStyle='#5a2e0a';c.lineWidth=2;c.lineCap='round';
+    [-1,1].forEach(side=>{const ba=-Math.PI/2+side*2*Math.PI/5;c.beginPath();c.moveTo(cx+Math.cos(ba)*r*0.8,cy+Math.sin(ba)*r*0.8);c.lineTo(cx+Math.cos(ba)*r*0.8+side*r*0.35,cy+Math.sin(ba)*r*0.8-r*0.7);c.stroke();});
+    c.lineCap='butt';
+  } else if(type==='fast'||type==='fast2'){
+    const wingColor=type==='fast2'?'rgba(200,140,60,0.6)':'rgba(255,224,96,0.6)';
+    c.fillStyle=wingColor;c.beginPath();c.moveTo(cx-r*0.3,cy+r*0.4);c.lineTo(cx-r*1.5,cy-r*0.4);c.lineTo(cx+r*0.1,cy-r*0.2);c.closePath();c.fill();
+    c.fillStyle=color;c.beginPath();c.moveTo(cx,cy-r);c.lineTo(cx+r*0.9,cy+r*0.7);c.lineTo(cx-r*0.9,cy+r*0.7);c.closePath();c.fill();
+    c.strokeStyle=type==='fast2'?'#ffc060':'#ffe060';c.lineWidth=1.5;c.stroke();
+  } else if(type==='midas'){
+    c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?c.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}c.closePath();c.fill();c.strokeStyle='#ffe060';c.lineWidth=2;c.stroke();
+  } else if(type==='trojan'){
+    c.beginPath();for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;i===0?c.moveTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r):c.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}c.closePath();c.fill();
+    c.strokeStyle='#6B3E1C';c.lineWidth=1.5;c.stroke();
+  } else if(type==='dorian'){
+    const h=r*0.55;c.fillRect(cx-h,cy-h,h*2,h*2);
+    c.strokeStyle='#a05820';c.lineWidth=1;c.strokeRect(cx-h,cy-h,h*2,h*2);
+    c.fillStyle='#6a3810';c.fillRect(cx-h*0.5,cy-h*0.15,h,h*0.3);
+  } else {
+    c.beginPath();c.arc(cx,cy,r,0,Math.PI*2);c.fill();
+    c.strokeStyle=type==='basic2'?'#ff6090':'#ff80a0';c.lineWidth=1.5;c.stroke();
+    c.fillStyle='#fff';c.beginPath();c.arc(cx,cy-1,4,0,Math.PI*2);c.fill();
+    c.fillStyle='#222';c.beginPath();c.arc(cx+0.5,cy-0.5,2.2,0,Math.PI*2);c.fill();
+    c.fillStyle='#fff';c.beginPath();c.arc(cx+1.5,cy-1.5,0.9,0,Math.PI*2);c.fill();
+    return;
+  }
+  c.fillStyle='#fff';c.beginPath();c.arc(cx,cy-2,2.5,0,Math.PI*2);c.fill();
+  c.fillStyle='#222';c.beginPath();c.arc(cx+0.5,cy-1.5,1.4,0,Math.PI*2);c.fill();
+}
+function updateWaveProgress() {
+  if(betweenWaves) return;
+  const alive=enemies.filter(e=>!e.dead).length+spawnQueue.length;
+  const fill=document.getElementById('sp-progress-fill');
+  if(fill) fill.style.width=Math.min(100,waveTotal>0?Math.max(0,alive/waveTotal*100):0)+'%';
+}
+
+// ─── RENDERING ───────────────────────────────────────────────────
+function tsunameTileColor(t) {
+  if(t<0.33) return '#80c8f8';
+  if(t<0.66) return '#3060c0';
+  return '#102060';
+}
+function drawGrid() {
+  ctx.fillStyle='#0c1a27';ctx.fillRect(0,0,W,H);
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<Math.ceil(W/TILE);c++){
+      const isPath=pathSet.has(`${c},${r}`);
+      const hasTower=towers.some(t=>t.col===c&&t.row===r);
+      const isHover=hoverTile&&hoverTile.c===c&&hoverTile.r===r;
+      if(isPath){ctx.fillStyle='#1a3020';ctx.fillRect(c*TILE,r*TILE,TILE,TILE);ctx.fillStyle='#c8a050';ctx.globalAlpha=0.15;ctx.fillRect(c*TILE+2,r*TILE+2,TILE-4,TILE-4);ctx.globalAlpha=1;}
+      else if(!hasTower&&isHover){const def=TOWER_DEFS[selectedType];ctx.fillStyle=(def&&gold>=def.cost)?'#1a3a1a':'#3a1a1a';ctx.fillRect(c*TILE,r*TILE,TILE,TILE);}
+      else{ctx.fillStyle='#0f2030';ctx.fillRect(c*TILE,r*TILE,TILE,TILE);}
+      ctx.strokeStyle='#0e2030';ctx.lineWidth=0.5;ctx.strokeRect(c*TILE,r*TILE,TILE,TILE);
+    }
+  }
+  ctx.globalAlpha=0.25;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<Math.ceil(W/TILE);c++) if(!pathSet.has(`${c},${r}`)&&!towers.some(t=>t.col===c&&t.row===r)){ctx.fillStyle='#30a050';ctx.beginPath();ctx.arc(c*TILE+TILE/2,r*TILE+TILE/2,2,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  // Tsunami tile coloring
+  if(tsunami){
+    const progress=tsunami.frame/tsunami.duration;
+    const distFront=TOTAL_PATH_LEN*(1-progress);
+    for(const [key,dist] of pathCellDist){
+      const relDist=dist-distFront;
+      if(relDist>=0&&relDist<TSUNAMI_WINDOW){
+        const [cs,rs]=key.split(',').map(Number);
+        ctx.globalAlpha=0.55;
+        ctx.fillStyle=tsunameTileColor(relDist/TSUNAMI_WINDOW);
+        ctx.fillRect(cs*TILE+1,rs*TILE+1,TILE-2,TILE-2);
+        ctx.globalAlpha=1;
+      }
+    }
+  }
+}
+function drawPath() {
+  ctx.save();
+  ctx.strokeStyle='#c8a050';ctx.lineWidth=TILE*0.7;ctx.lineCap='round';ctx.lineJoin='round';ctx.globalAlpha=0.18;
+  ctx.beginPath();ctx.moveTo(waypoints[0].x,waypoints[0].y);
+  for(let i=1;i<waypoints.length;i++) ctx.lineTo(waypoints[i].x,waypoints[i].y);
+  ctx.stroke();ctx.globalAlpha=0.5;ctx.strokeStyle='#a07830';ctx.lineWidth=TILE*0.5;ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle='#50e080';ctx.font='bold 9px Courier New';ctx.textAlign='center';
+  ctx.fillText('START',waypoints[0].x,waypoints[0].y-TILE*0.4);
+  ctx.fillStyle='#e05050';ctx.fillText('END',waypoints[waypoints.length-1].x,waypoints[waypoints.length-1].y-TILE*0.4);
+}
+function drawGlaukopis() {
+  if(!hoverTile||selectedType==='sell') return;
+  const def=TOWER_DEFS[selectedType];if(!def) return;
+  const {c,r}=hoverTile;
+  if(pathSet.has(`${c},${r}`)||towers.some(t=>t.col===c&&t.row===r)) return;
+  const cx=c*TILE+TILE/2,cy=r*TILE+TILE/2;
+  const col=(gold>=def.cost)?'#80d0ff':'#ff6060';
+  ctx.save();
+  ctx.setLineDash([6,4]);ctx.lineDashOffset=-(Date.now()/40)%10;
+  ctx.beginPath();ctx.arc(cx,cy,def.range,0,Math.PI*2);
+  ctx.strokeStyle=col+'aa';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font='bold 9px Courier New';ctx.textAlign='center';
+  ctx.fillStyle=col+'cc';ctx.fillText('✦ Glaukopis',cx,cy-def.range-5);
+  ctx.textAlign='left';ctx.restore();
+}
+function drawTsunami() {
+  if(!tsunami||tsunamiIntensity<=0) return;
+  ctx.fillStyle=`rgba(5,10,20,${tsunamiIntensity*0.38})`;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.globalAlpha=Math.min(1,tsunamiIntensity*1.4);
+  ctx.font='bold 13px Courier New';ctx.textAlign='center';
+  ctx.fillStyle='#b0d8ff';ctx.fillText('⛈  Tempestade de Poseidon',W/2,20);
+  ctx.globalAlpha=1;ctx.textAlign='left';ctx.restore();
+  if(tsunami.lightning&&tsunami.lightning.length>0){
+    ctx.save();ctx.globalAlpha=0.75;ctx.strokeStyle='#d0eeff';ctx.lineWidth=1.5;ctx.lineCap='round';
+    for(const bolt of tsunami.lightning){ctx.beginPath();for(let i=0;i<bolt.length;i++)i===0?ctx.moveTo(bolt[i].x,bolt[i].y):ctx.lineTo(bolt[i].x,bolt[i].y);ctx.stroke();}
+    ctx.globalAlpha=1;ctx.restore();
+  }
+}
+function drawTowers() {
+  for(const t of towers){
+    const def=TOWER_DEFS[t.type];
+    const cx=t.col*TILE+TILE/2,cy=t.row*TILE+TILE/2;
+    const isTargeted=enemies.some(e=>e.type==='miniboss'&&e.minosPendingDestroy===t&&e.minosStunTimer>0);
+    if(isTargeted){ctx.fillStyle='#ff4040';ctx.globalAlpha=0.25+0.25*Math.sin(Date.now()/50);ctx.fillRect(t.col*TILE,t.row*TILE,TILE,TILE);ctx.globalAlpha=1;}
+    ctx.fillStyle='#1a3040';ctx.strokeStyle=def.color+'88';ctx.lineWidth=1.5;
+    roundRect(ctx,t.col*TILE+4,t.row*TILE+4,TILE-8,TILE-8,4);ctx.fill();ctx.stroke();
+    const recoilAmt=5*Math.max(0,t.cooldown/def.rate*3-2);
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(t.angle||0);
+    if(t.type==='cannon'){
+      ctx.fillStyle='#2a5080';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='#50aaff';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#50aaff';ctx.fillRect(-4,-16+recoilAmt,8,16);ctx.fillStyle='#80c8ff';ctx.fillRect(-3,-16+recoilAmt,3,14);
+    } else if(t.type==='gun'){
+      const lb=t.lastBarrel||0,r0=lb===0?recoilAmt:0,r1=lb===1?recoilAmt:0;
+      ctx.fillStyle='#503010';ctx.beginPath();
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;i===0?ctx.moveTo(Math.cos(a)*10,Math.sin(a)*10):ctx.lineTo(Math.cos(a)*10,Math.sin(a)*10);}
+      ctx.closePath();ctx.fill();ctx.strokeStyle='#f0a030';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#f0a030';ctx.fillRect(-5,-14+r0,4,14);ctx.fillRect(1,-14+r1,4,14);
+      ctx.fillStyle='#ffd060';ctx.fillRect(-5,-14+r0,2,12);ctx.fillRect(1,-14+r1,2,12);
+    } else {
+      ctx.fillStyle='#1a3a4a';ctx.beginPath();
+      for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?ctx.moveTo(Math.cos(a)*9,Math.sin(a)*9):ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9);}
+      ctx.closePath();ctx.fill();ctx.strokeStyle='#40d0e8';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#40d0e8';ctx.fillRect(-1.5,-17+recoilAmt,3,17);
+      ctx.fillStyle='#a0f0ff';ctx.beginPath();ctx.moveTo(0,-20+recoilAmt);ctx.lineTo(-4,-13+recoilAmt);ctx.lineTo(4,-13+recoilAmt);ctx.closePath();ctx.fill();
+    }
+    ctx.restore();
+    if(hoverTile&&hoverTile.c===t.col&&hoverTile.r===t.row){
+      const nm=t.type==='cannon'?'Ájax':t.type==='hunter'?'Atalante':'Aquiles';
+      ctx.font='bold 8px Courier New';ctx.textAlign='center';ctx.fillStyle=def.color+'cc';
+      ctx.fillText(nm,cx,t.row*TILE+3);ctx.textAlign='left';
+    }
+  }
+  for(const t of dyingTowers){
+    const def=TOWER_DEFS[t.type];const cx=t.col*TILE+TILE/2,cy=t.row*TILE+TILE/2;
+    ctx.globalAlpha=t.fadeTimer/180;
+    ctx.fillStyle='#1a3040';ctx.strokeStyle=def.color+'88';ctx.lineWidth=1.5;
+    roundRect(ctx,t.col*TILE+4,t.row*TILE+4,TILE-8,TILE-8,4);ctx.fill();ctx.stroke();
+    ctx.save();ctx.translate(cx,cy);ctx.rotate(t.angle||0);
+    if(t.type==='cannon'){ctx.fillStyle='#2a5080';ctx.beginPath();ctx.arc(0,0,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#50aaff';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#50aaff';ctx.fillRect(-4,-16,8,16);ctx.fillStyle='#80c8ff';ctx.fillRect(-3,-16,3,14);}
+    else if(t.type==='gun'){ctx.fillStyle='#503010';ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4;i===0?ctx.moveTo(Math.cos(a)*10,Math.sin(a)*10):ctx.lineTo(Math.cos(a)*10,Math.sin(a)*10);}ctx.closePath();ctx.fill();ctx.strokeStyle='#f0a030';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#f0a030';ctx.fillRect(-5,-14,4,14);ctx.fillRect(1,-14,4,14);ctx.fillStyle='#ffd060';ctx.fillRect(-5,-14,2,12);ctx.fillRect(1,-14,2,12);}
+    else{ctx.fillStyle='#1a3a4a';ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?ctx.moveTo(Math.cos(a)*9,Math.sin(a)*9):ctx.lineTo(Math.cos(a)*9,Math.sin(a)*9);}ctx.closePath();ctx.fill();ctx.strokeStyle='#40d0e8';ctx.lineWidth=1.5;ctx.stroke();ctx.fillStyle='#40d0e8';ctx.fillRect(-1.5,-17,3,17);ctx.fillStyle='#a0f0ff';ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(-4,-13);ctx.lineTo(4,-13);ctx.closePath();ctx.fill();}
+    ctx.restore();ctx.globalAlpha=1;
+  }
+}
+function drawEnemies() {
+  for(const e of enemies){
+    if(e.dead) continue;
+    const {x,y,radius,color,eyeColor,hp,maxHp,type,armor}=e;
+    ctx.fillStyle='rgba(0,0,0,0.3)';ctx.beginPath();ctx.ellipse(x+2,y+4,radius*0.9,radius*0.4,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=color;
+    if(type==='miniboss'){
+      ctx.save();ctx.shadowColor='#ff3030';ctx.shadowBlur=18+8*Math.sin(Date.now()/120);
+      ctx.beginPath();ctx.moveTo(x,y-radius);ctx.lineTo(x+radius,y);ctx.lineTo(x,y+radius);ctx.lineTo(x-radius,y);ctx.closePath();ctx.fill();
+      ctx.strokeStyle=eyeColor;ctx.lineWidth=3;ctx.stroke();ctx.restore();
+      ctx.strokeStyle='#e0c0ff';ctx.lineWidth=2;
+      [-0.6,0,0.6].forEach(a=>{ctx.beginPath();ctx.moveTo(x+Math.sin(a)*radius*0.6,y-radius*0.5);ctx.lineTo(x+Math.sin(a)*radius*0.4,y-radius*1.1);ctx.stroke();});
+    } else if(type==='midas'){
+      ctx.save();
+      const p=e.midasFrozen>0?4+20*Math.abs(Math.sin((180-e.midasFrozen)*Math.PI/30)):0;
+      ctx.shadowColor=e.midasFrozen>0?'#ffffff':'#f0c030';ctx.shadowBlur=e.midasFrozen>0?p:16;
+      ctx.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?ctx.moveTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius):ctx.lineTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius);}
+      ctx.closePath();ctx.fill();ctx.strokeStyle='#ffe060';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+    } else if(type==='trojan'){
+      ctx.beginPath();for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;i===0?ctx.moveTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius):ctx.lineTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius);}
+      ctx.closePath();ctx.fill();ctx.strokeStyle='#6B3E1C';ctx.lineWidth=2;ctx.stroke();
+      ctx.strokeStyle='#6B3E1C';ctx.lineWidth=1;ctx.globalAlpha=0.35;
+      ctx.beginPath();ctx.moveTo(x-radius*0.65,y-radius*0.05);ctx.lineTo(x+radius*0.65,y-radius*0.05);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(x-radius*0.55,y+radius*0.42);ctx.lineTo(x+radius*0.55,y+radius*0.42);ctx.stroke();
+      ctx.globalAlpha=1;
+      if(e.openTimer>0){
+        ctx.save();ctx.shadowColor='#f0c040';ctx.shadowBlur=12+8*Math.sin(Date.now()/80);
+        ctx.strokeStyle='rgba(240,192,64,0.75)';ctx.lineWidth=2.5;
+        ctx.beginPath();for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;i===0?ctx.moveTo(x+Math.cos(a)*(radius+4),y+Math.sin(a)*(radius+4)):ctx.lineTo(x+Math.cos(a)*(radius+4),y+Math.sin(a)*(radius+4));}
+        ctx.closePath();ctx.stroke();ctx.restore();
+      }
+    } else if(type==='dorian'){
+      const h=radius*0.9;
+      ctx.fillRect(x-h,y-h,h*2,h*2);
+      ctx.strokeStyle='#a05820';ctx.lineWidth=1.5;ctx.strokeRect(x-h,y-h,h*2,h*2);
+      ctx.fillStyle='#6a3810';ctx.fillRect(x-h*0.5,y-h*0.15,h,h*0.3);
+    } else if(type==='boss'){
+      ctx.beginPath();ctx.moveTo(x,y-radius);ctx.lineTo(x+radius,y);ctx.lineTo(x,y+radius);ctx.lineTo(x-radius,y);ctx.closePath();ctx.fill();ctx.strokeStyle=eyeColor;ctx.lineWidth=2;ctx.stroke();
+    } else if(type==='heavy'){
+      ctx.beginPath();for(let i=0;i<5;i++){const a=i*2*Math.PI/5-Math.PI/2;i===0?ctx.moveTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius):ctx.lineTo(x+Math.cos(a)*radius,y+Math.sin(a)*radius);}ctx.closePath();ctx.fill();ctx.strokeStyle=eyeColor;ctx.lineWidth=1.5;ctx.stroke();
+      ctx.strokeStyle='#5a2e0a';ctx.lineWidth=2.5;ctx.lineCap='round';
+      [-1,1].forEach(side=>{const ba=-Math.PI/2+side*2*Math.PI/5;const bx=x+Math.cos(ba)*radius*0.85,by=y+Math.sin(ba)*radius*0.85;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+side*radius*0.45,by-radius*0.9);ctx.stroke();});
+      ctx.lineCap='butt';
+    } else if(type==='fast'||type==='fast2'){
+      const wingFlap=Math.sin(Date.now()/100)*0.35;
+      ctx.fillStyle=type==='fast2'?'rgba(200,140,60,0.6)':'rgba(255,224,96,0.6)';
+      ctx.strokeStyle=type==='fast2'?'#b06820':'#e0a020';ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(x-radius*0.3,y+radius*0.4);ctx.lineTo(x-radius*1.7,y-radius*(0.5+wingFlap));ctx.lineTo(x+radius*0.1,y-radius*0.2);ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(x,y-radius);ctx.lineTo(x+radius*0.9,y+radius*0.7);ctx.lineTo(x-radius*0.9,y+radius*0.7);ctx.closePath();ctx.fill();ctx.strokeStyle=eyeColor;ctx.lineWidth=1.5;ctx.stroke();
+    } else {
+      ctx.beginPath();ctx.arc(x,y,radius,0,Math.PI*2);ctx.fill();ctx.strokeStyle=eyeColor;ctx.lineWidth=1.5;ctx.stroke();
+    }
+    if(e.slowTimer>0){
+      const outerR=radius+(armor>0?9:5);
+      ctx.save();ctx.globalAlpha=0.4+0.2*Math.sin(Date.now()/60);ctx.strokeStyle='#a0f0ff';ctx.lineWidth=2;
+      ctx.setLineDash([3,3]);ctx.lineDashOffset=-(Date.now()/25)%6;
+      ctx.beginPath();ctx.arc(x,y,outerR,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();
+    }
+    if(armor>0){
+      ctx.strokeStyle=`rgba(160,200,255,${Math.min(0.7,armor*0.08+0.15)})`;ctx.lineWidth=2+Math.floor(armor/3);
+      ctx.setLineDash([4,3]);ctx.beginPath();ctx.arc(x,y,radius+4,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    }
+    // Eyes
+    if(type==='basic'||type==='basic2'){
+      e.eyeBlink=(e.eyeBlink||0)+1;
+      if(e.eyeBlink%80>=5){
+        const eyeR=radius*0.34,ecx=x,ecy=y-radius*0.1;
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ecx,ecy,eyeR*1.4,0,Math.PI*2);ctx.fill();
+        let px=0,py=eyeR*0.3;
+        if(towers.length>0){let nearest=null,nd=Infinity;for(const t of towers){const tdx=t.col*TILE+TILE/2-x,tdy=t.row*TILE+TILE/2-y,td=tdx*tdx+tdy*tdy;if(td<nd){nd=td;nearest=t;}}if(nearest){const ang=Math.atan2(nearest.row*TILE+TILE/2-y,nearest.col*TILE+TILE/2-x);px=Math.cos(ang)*eyeR*0.5;py=Math.sin(ang)*eyeR*0.5;}}
+        ctx.fillStyle=eyeColor;ctx.beginPath();ctx.arc(ecx+px,ecy+py,eyeR*0.8,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ecx+px+eyeR*0.25,ecy+py-eyeR*0.25,eyeR*0.3,0,Math.PI*2);ctx.fill();
+      }
+    } else if(type==='dorian'){
+      // sem detalhe de olho — forma quadrada já identifica
+    } else {e.eyeBlink=(e.eyeBlink||0)+1;}
+    const mn=TYPE_META[type]?.mythName||type;
+    ctx.font='7px Courier New';ctx.textAlign='center';ctx.fillStyle=color+'cc';
+    ctx.fillText(mn,x,y-radius-10);
+    if(armor>0){ctx.fillStyle='#aaddff';ctx.fillText(`🛡${armor}`,x,y-radius-19);}
+    ctx.textAlign='left';
+    const bw=radius*2.8,bh=3;
+    ctx.fillStyle='#200000';ctx.fillRect(x-bw/2,y-radius-8,bw,bh);
+    const pct=hp/maxHp;
+    ctx.fillStyle=pct>0.5?'#40d060':pct>0.25?'#d0a020':'#d04020';
+    ctx.fillRect(x-bw/2,y-radius-8,bw*pct,bh);
+  }
+}
+function drawBullets() {
+  for(const b of bullets){
+    if(b.trail){for(let i=0;i<b.trail.length;i++){const t=b.trail[i];ctx.globalAlpha=(i/b.trail.length)*0.4;ctx.fillStyle=b.color;ctx.beginPath();ctx.arc(t.x,t.y,b.radius*(i/b.trail.length)*0.8,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}
+    ctx.fillStyle=b.color;ctx.shadowColor=b.color;ctx.shadowBlur=8;
+    ctx.beginPath();ctx.arc(b.x,b.y,b.radius,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  }
+}
+function drawParticles() {
+  for(const p of particles){ctx.globalAlpha=p.life/p.maxLife;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+}
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.arcTo(x+w,y,x+w,y+r,r);
+  ctx.lineTo(x+w,y+h-r);ctx.arcTo(x+w,y+h,x+w-r,y+h,r);
+  ctx.lineTo(x+r,y+h);ctx.arcTo(x,y+h,x,y+h-r,r);
+  ctx.lineTo(x,y+r);ctx.arcTo(x,y,x+r,y,r);ctx.closePath();
+}
+
+// ─── UPDATE ──────────────────────────────────────────────────────
+function updateSpawn() {
+  if(spawnQueue.length===0){
+    if(!betweenWaves&&enemies.every(e=>e.dead)){
+      betweenWaves=true;updateSidePanel();
+      if(wave>=WAVE_DEFS.length){
+        gameWon=true;showOverlay('VITÓRIA!','#50e080',`Pontuação: ${score}`,'Jogar Novamente',true);
+      } else {
+        document.getElementById('wave-btn').disabled=false;
+        waveCountdown=300;
+      }
+    }
+    return;
+  }
+  spawnTick++;
+  if(spawnTick>=SPAWN_INTERVAL){
+    spawnTick=0;
+    const next=spawnQueue[0];
+    if(next._gap){spawnQueue.shift();spawnTick=-120;return;}
+    spawnQueue.shift();spawnEnemy(next);
+  }
+}
+function updateEnemies() {
+  for(const e of enemies){
+    if(e.dead) continue;
+    if(e.type==='miniboss'&&e.minosStunTimer>0){
+      e.minosStunTimer--;
+      if(e.minosStunTimer===0&&e.minosPendingDestroy){destroyTowerByMinos(e.minosPendingDestroy,e);e.minosPendingDestroy=null;}
+      continue;
+    }
+    if(e.type==='midas'){
+      if(e.midasFrozen>0){
+        e.midasFrozen--;
+        if(e.midasFrozen===0){e.armor=Math.floor(gold*0.15);e.color=getMidasColor(gold);spawnParticles(e.x,e.y,'#f0c030',10);e.midasArmorTimer=600;}
+        continue;
+      }
+      if(e.midasArmorTimer>0){e.midasArmorTimer--;if(e.midasArmorTimer===0)e.midasFrozen=180;}
+    }
+    if(e.type==='trojan'){
+      if(!e.spawned&&distAlongPath(e)>=TOTAL_PATH_LEN*0.5){
+        e.spawned=true;e.openTimer=90;spawnParticles(e.x,e.y,'#f0c040',8);
+      }
+      if(e.openTimer>0){
+        e.openTimer--;
+        if(e.openTimer===0){
+          e.childQueue=[];
+          for(let i=0;i<8;i++) e.childQueue.push({type:'dorian',hp:22,speed:1.65,reward:3,armor:0});
+          e.childQueue.push({type:'basic',hp:60,speed:1.0,reward:8,armor:0});
+          e.childSpawnTick=0; e.armor=0;
+          stats.trojansOpened++; playDorianSound();
+        }
+        continue;
+      }
+      if(e.childQueue&&e.childQueue.length>0){
+        e.childSpawnTick=(e.childSpawnTick||0)+1;
+        if(e.childSpawnTick>=10){e.childSpawnTick=0;spawnEnemyAtDist(e.childQueue.shift(),distAlongPath(e));}
+      }
+    }
+    if(e.dragRemaining>0){
+      const step=Math.min(e.dragRemaining,TOTAL_PATH_LEN/TSUNAMI_DURATION);
+      pushEnemyBack(e,step);e.dragRemaining-=step;continue;
+    }
+    if(e.slowTimer>0) e.slowTimer--;
+    if(e.regenRate>0&&e.slowTimer===0){
+      e.regenTick++;e.hp=Math.min(e.maxHp,e.hp+e.regenRate);
+      if(e.regenTick%30===0) spawnParticles(e.x,e.y,'#40e080',2);
+    }
+    const wp=waypoints[e.wpIdx];
+    if(!wp){
+      const livesLost=e.type==='miniboss'?10:e.type==='boss'?5:e.type==='heavy'?3:1;
+      if(!zeusMode){lives-=livesLost;stats.livesLost+=livesLost;}
+      e.dead=true;waveKilled++;spawnParticles(e.x,e.y,'#e05050',6);updateHUD();continue;
+    }
+    const dx=wp.x-e.x,dy=wp.y-e.y,dist=Math.sqrt(dx*dx+dy*dy);
+    const effectiveSpeed=e.slowTimer>0?e.speed*0.25*(1-tsunamiIntensity):e.speed*(1-tsunamiIntensity);
+    if(dist<effectiveSpeed){e.x=wp.x;e.y=wp.y;e.wpIdx++;}
+    else{e.x+=dx/dist*effectiveSpeed;e.y+=dy/dist*effectiveSpeed;}
+    if(e.type==='miniboss'&&!e.minosPendingDestroy){
+      for(const t of towers){
+        if(e.minosCheckedTowers.has(t)) continue;
+        const tdx=e.x-(t.col*TILE+TILE/2),tdy=e.y-(t.row*TILE+TILE/2);
+        if(Math.sqrt(tdx*tdx+tdy*tdy)<=80){
+          e.minosCheckedTowers.add(t);
+          const dmg=e.minosDmgByTower.get(t)||0;
+          const baseChance=Math.max(0,0.20-e.minosDestroyedCount*0.05);
+          if(Math.random()<baseChance+dmg*0.01){e.minosPendingDestroy=t;e.minosStunTimer=60;break;}
+        }
+      }
+    }
+  }
+}
+function updateTowers() {
+  for(const t of towers){
+    const def=TOWER_DEFS[t.type];
+    if(t.cooldown>0){t.cooldown-=Math.max(0.05,1-tsunamiIntensity);continue;}
+    let target=null,bestWp=-1;
+    for(const e of enemies){
+      if(e.dead) continue;
+      if(t.type==='hunter'&&e.slowTimer>0) continue;
+      const dx=e.x-(t.col*TILE+TILE/2),dy=e.y-(t.row*TILE+TILE/2);
+      if(Math.sqrt(dx*dx+dy*dy)<=def.range&&e.wpIdx>bestWp){bestWp=e.wpIdx;target=e;}
+    }
+    if(!target) continue;
+    const dx=target.x-(t.col*TILE+TILE/2),dy=target.y-(t.row*TILE+TILE/2);
+    t.angle=Math.atan2(dx,-dy);
+    const dmg=rollDmg(def);
+    let bx=t.col*TILE+TILE/2,by=t.row*TILE+TILE/2;
+    if(t.type==='gun'){t.lastBarrel=1-(t.lastBarrel||0);const side=t.lastBarrel===0?-3:3;bx+=side*Math.cos(t.angle);by+=side*Math.sin(t.angle);}
+    bullets.push({x:bx,y:by,tx:target,tower:t,dmg,speed:def.bullet.speed,radius:def.bullet.radius,color:def.bullet.color,trail:[]});
+    t.cooldown=def.rate;
+  }
+}
+function updateBullets() {
+  for(let i=bullets.length-1;i>=0;i--){
+    const b=bullets[i];
+    if(!b.tx||b.tx.dead){bullets.splice(i,1);continue;}
+    const dx=b.tx.x-b.x,dy=b.tx.y-b.y,dist=Math.sqrt(dx*dx+dy*dy);
+    b.trail.push({x:b.x,y:b.y});if(b.trail.length>6)b.trail.shift();
+    if(dist<b.speed+b.tx.radius){
+      const e=b.tx;
+      if(e.type==='midas'&&e.midasFrozen>0){spawnParticles(e.x,e.y,'#ffffff',3);bullets.splice(i,1);continue;}
+      if(e.dodgeChance>0&&e.slowTimer===0&&Math.random()<e.dodgeChance){spawnParticles(e.x,e.y,'#ffe080',4);bullets.splice(i,1);continue;}
+      const actualDmg=Math.max(1,b.dmg-e.armor);
+      e.hp-=actualDmg;
+      spawnParticles(e.x,e.y,b.color,3);spawnDmgFloat(e.x,e.y,actualDmg,e.armor>0);
+      if(b.tower.type==='hunter'&&e.type!=='trojan') e.slowTimer=TOWER_DEFS.hunter.slowDuration;
+      if(stats.damageByTower.hasOwnProperty(b.tower.type)) stats.damageByTower[b.tower.type]+=actualDmg;
+      if(e.type==='miniboss') e.minosDmgByTower.set(b.tower,(e.minosDmgByTower.get(b.tower)||0)+actualDmg);
+      if(e.hp<=0&&!e.dead){
+        e.dead=true;waveKilled++;
+        gold+=e.reward;score+=e.reward*10;
+        stats.goldEarned+=e.reward;
+        if(stats.killsByTower.hasOwnProperty(b.tower.type)) stats.killsByTower[b.tower.type]++;
+        spawnParticles(e.x,e.y,e.color,12);updateHUD();
+      }
+      bullets.splice(i,1);
+    } else {b.x+=dx/dist*b.speed;b.y+=dy/dist*b.speed;}
+  }
+}
+function updateParticles() {
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.1;p.life--;if(p.life<=0)particles.splice(i,1);}
+}
+function spawnParticles(x,y,color,count){
+  for(let i=0;i<count;i++){const a=Math.random()*Math.PI*2,spd=Math.random()*2+0.5;particles.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,color,size:Math.random()*3+1,life:20+Math.random()*15,maxLife:35});}
+}
+
+// ─── HUD / OVERLAY ───────────────────────────────────────────────
+function updateHUD() {
+  document.getElementById('gold-val').textContent=gold;
+  document.getElementById('lives-val').textContent=zeusMode?'∞':lives;
+  document.getElementById('wave-val').textContent=`${wave} / ${WAVE_DEFS.length}`;
+  document.getElementById('score-val').textContent=score;
+  if(lives<=0&&!gameOver&&!zeusMode){gameOver=true;gameRunning=false;showOverlay('DERROTA','#e05050',`Sobreviveu ${wave} ondas • Score: ${score}`,'Tentar Novamente',true);}
+}
+function showOverlay(title,color,sub,btn,withStats=false) {
+  const ov=document.getElementById('overlay');
+  ov.innerHTML=`<h1 style="color:${color};font-size:40px;letter-spacing:4px">${title}</h1>
+    <p style="color:#5a8aa0;font-size:14px">${sub}</p>
+    ${withStats?buildEndStats():''}
+    <button onclick="restartGame()" style="padding:12px 32px;background:#1a4a2a;border:1px solid #2a8a4a;border-radius:6px;color:#50e080;font-family:inherit;font-size:15px;cursor:pointer;letter-spacing:2px">${btn}</button>`;
+  ov.style.display='flex';
+}
+function restartGame(){document.getElementById('overlay').style.display='none';initGame();}
+
+// ─── ZEUS / DEV ──────────────────────────────────────────────────
+function toggleZeus(){
+  zeusMode=!zeusMode;
+  const btn=document.getElementById('zeus-btn');
+  btn.style.color=zeusMode?'#f0e060':'#5a8aa0';
+  btn.style.borderColor=zeusMode?'#806000':'#1e3a52';
+  btn.style.background=zeusMode?'#1a1400':'#0f1f2e';
+  if(zeusMode) setStatsTab('zeus'); else setStatsTab('wave');
+  updateHUD();updatePoseidonBtn();
+}
+function zeusPlay(){
+  if(!gameRunning) return;
+  const waveNum=+document.getElementById('zeus-wave-sel').value;
+  enemies=[];bullets=[];spawnQueue=[];particles=[];dyingTowers=[];
+  wave=waveNum-1;betweenWaves=true;waveCountdown=0;
+  waveTotal=0;waveKilled=0;tsunami=null;tsunamiIntensity=0;poseidonCooldown=0;
+  document.getElementById('wave-btn').disabled=false;
+  updateHUD();updateSidePanel();updatePoseidonBtn();
+}
+function togglePause(){
+  if(!gameRunning||gameOver||gameWon) return;
+  paused=!paused;
+  const btn=document.getElementById('pause-btn');
+  if(btn) btn.textContent=paused?'▶ Retomar':'⏸ Pausar';
+}
+
+// ─── INTERACTION ─────────────────────────────────────────────────
+canvas.addEventListener('mousemove',e=>{
+  const r=canvas.getBoundingClientRect();
+  hoverTile={c:Math.floor((e.clientX-r.left)/TILE),r:Math.floor((e.clientY-r.top)/TILE)};
+  const def=TOWER_DEFS[selectedType];
+  const heroName=selectedType==='cannon'?'Ájax':selectedType==='hunter'?'Atalante':'Aquiles';
+  document.getElementById('msg').textContent=
+    selectedType==='sell'?'Clique em um herói para retirá-lo (50% ouro)':
+    def?`${heroName} — ${def.cost} ouro | Alcance: ${def.range}px`:'';
+});
+canvas.addEventListener('mouseleave',()=>{hoverTile=null;});
+canvas.addEventListener('click',e=>{
+  if(!gameRunning) return;
+  const r=canvas.getBoundingClientRect();
+  const c=Math.floor((e.clientX-r.left)/TILE),row=Math.floor((e.clientY-r.top)/TILE);
+  if(selectedType==='sell'){
+    const idx=towers.findIndex(t=>t.col===c&&t.row===row);
+    if(idx!==-1){const def=TOWER_DEFS[towers[idx].type];gold+=Math.floor(def.cost*0.5);towers.splice(idx,1);updateHUD();}return;
+  }
+  if(pathSet.has(`${c},${row}`)){document.getElementById('msg').textContent='⚠ O caminho dos monstros não pode ser bloqueado!';return;}
+  if(towers.some(t=>t.col===c&&t.row===row)){document.getElementById('msg').textContent='⚠ Já existe um herói aqui!';return;}
+  const def=TOWER_DEFS[selectedType];if(!def) return;
+  if(!zeusMode&&gold<def.cost){document.getElementById('msg').textContent='⚠ Ouro insuficiente!';return;}
+  if(!zeusMode){gold-=def.cost;stats.goldSpent+=def.cost;}
+  if(stats.towersBuilt.hasOwnProperty(selectedType)) stats.towersBuilt[selectedType]++;
+  towers.push({type:selectedType,col:c,row,cooldown:0,angle:0,lastBarrel:0});
+  updateHUD();
+  document.getElementById('msg').textContent=`${selectedType==='cannon'?'Ájax':selectedType==='hunter'?'Atalante':'Aquiles'} posicionado!`;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='t'||e.key==='T') activateTsunami();
+  if(e.key===' '&&gameRunning){e.preventDefault();togglePause();}
+});
+canvas.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];canvas.dispatchEvent(new MouseEvent('click',{clientX:t.clientX,clientY:t.clientY}));},{passive:false});
+
+// ─── ICON RENDERS ────────────────────────────────────────────────
+function renderIcons(){
+  const sz=50,cx=25,cy=28;
+  const ci=document.getElementById('icon-cannon');ci.width=sz;ci.height=sz;
+  const cc=ci.getContext('2d');
+  cc.fillStyle='#2a5080';cc.beginPath();cc.arc(cx,cy,13,0,Math.PI*2);cc.fill();
+  cc.strokeStyle='#50aaff';cc.lineWidth=2;cc.stroke();
+  cc.fillStyle='#50aaff';cc.fillRect(cx-5,cy-20,10,20);cc.fillStyle='#80c8ff';cc.fillRect(cx-5,cy-20,4,17);
+  const gi=document.getElementById('icon-gun');gi.width=sz;gi.height=sz;
+  const gc=gi.getContext('2d');
+  gc.fillStyle='#503010';gc.beginPath();
+  for(let i=0;i<8;i++){const a=i*Math.PI/4;i===0?gc.moveTo(cx+Math.cos(a)*12,cy+Math.sin(a)*12):gc.lineTo(cx+Math.cos(a)*12,cy+Math.sin(a)*12);}
+  gc.closePath();gc.fill();gc.strokeStyle='#f0a030';gc.lineWidth=2;gc.stroke();
+  gc.fillStyle='#f0a030';gc.fillRect(cx-8,cy-18,6,18);gc.fillRect(cx+2,cy-18,6,18);
+  gc.fillStyle='#ffd060';gc.fillRect(cx-8,cy-18,2,15);gc.fillRect(cx+2,cy-18,2,15);
+  const hi=document.getElementById('icon-hunter');hi.width=sz;hi.height=sz;
+  const hc=hi.getContext('2d');
+  hc.fillStyle='#1a3a4a';hc.beginPath();
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;i===0?hc.moveTo(cx+Math.cos(a)*11,cy+Math.sin(a)*11):hc.lineTo(cx+Math.cos(a)*11,cy+Math.sin(a)*11);}
+  hc.closePath();hc.fill();hc.strokeStyle='#40d0e8';hc.lineWidth=2;hc.stroke();
+  hc.fillStyle='#40d0e8';hc.fillRect(cx-2,cy-20,4,20);
+  hc.fillStyle='#a0f0ff';hc.beginPath();hc.moveTo(cx,cy-24);hc.lineTo(cx-5,cy-17);hc.lineTo(cx+5,cy-17);hc.closePath();hc.fill();
+  updateTowerCard('cannon');
+}
+
+// ─── MAIN LOOP ───────────────────────────────────────────────────
+let sidePanelTick=0;
+function loop(){
+  requestAnimationFrame(loop);
+  drawGrid();drawPath();drawGlaukopis();
+  drawTowers();drawParticles();drawBullets();drawEnemies();drawTsunami();
+  if(betweenWaves&&wave<WAVE_DEFS.length){
+    if(wave===0){
+      ctx.fillStyle='rgba(5,15,25,0.55)';ctx.fillRect(W/2-160,H/2-20,320,38);
+      ctx.strokeStyle='#1e3a52';ctx.lineWidth=1;ctx.strokeRect(W/2-160,H/2-20,320,38);
+      ctx.fillStyle='#3a6080';ctx.font='11px Courier New';ctx.textAlign='center';
+      ctx.fillText('▶ Clique em "Próxima Onda" para invocar os monstros',W/2,H/2+6);
+      ctx.textAlign='left';
+    } else if(waveCountdown>0){
+      const secs=Math.ceil(waveCountdown/60);
+      ctx.fillStyle='rgba(5,15,25,0.65)';ctx.fillRect(W/2-140,H/2-32,280,56);
+      ctx.strokeStyle='#2a5040';ctx.lineWidth=1;ctx.strokeRect(W/2-140,H/2-32,280,56);
+      ctx.fillStyle='#80d0a0';ctx.font='bold 13px Courier New';ctx.textAlign='center';
+      ctx.fillText(`Próxima onda em ${secs}s`,W/2,H/2-10);
+      const bx=W/2-110,by=H/2+2;
+      ctx.fillStyle='#0a2018';ctx.fillRect(bx,by,220,4);
+      ctx.fillStyle='#40c070';ctx.fillRect(bx,by,220*(waveCountdown/300),4);
+      ctx.fillStyle='#3a6080';ctx.font='9px Courier New';
+      ctx.fillText('Clique em "Próxima Onda" para adiantar',W/2,H/2+20);
+      ctx.textAlign='left';
+    }
+  }
+  if(!gameRunning) return;
+  if(paused){
+    ctx.fillStyle='rgba(5,10,18,0.6)';ctx.fillRect(W/2-110,H/2-28,220,52);
+    ctx.strokeStyle='#3a6080';ctx.lineWidth=1;ctx.strokeRect(W/2-110,H/2-28,220,52);
+    ctx.fillStyle='#80c0d0';ctx.font='bold 16px Courier New';ctx.textAlign='center';
+    ctx.fillText('⏸  PAUSADO',W/2,H/2-4);
+    ctx.fillStyle='#3a6080';ctx.font='9px Courier New';
+    ctx.fillText('Espaço para retomar',W/2,H/2+16);
+    ctx.textAlign='left';return;
+  }
+  if(betweenWaves&&waveCountdown>0){waveCountdown--;if(waveCountdown===0)sendWave();}
+  if(poseidonCooldown>0) poseidonCooldown--;
+  updateSpawn();updateEnemies();updateTowers();updateBullets();
+  updateParticles();updateTsunami();updateDyingTowers();
+  sidePanelTick++;
+  if(sidePanelTick>=10){
+    sidePanelTick=0;updateWaveProgress();updatePoseidonBtn();
+    if(activeStatsTab==='stats') updateStatsPanel();
+  }
+}
+populateZeusWaveSelect();
+renderIcons();
+loop();
+</script>
+</body>
+</html>

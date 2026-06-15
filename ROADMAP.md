@@ -2,6 +2,7 @@
 
 Ideias e funcionalidades adiadas para versões futuras.
 Marcadas com [Marlo] (ideia do usuário) ou [Claude] (sugestão).
+Versão-alvo indicada como `→ vN` quando definida.
 
 **Regra de nomenclatura:** heróis = torres | deuses = poderes especiais | monstros = inimigos
 
@@ -50,12 +51,36 @@ Sugestão: **Atalante** (heroína, caçadora excepcional, associada a Ártemis).
 
 ---
 
+## Inimigos (Novos Tipos)
+
+### [Marlo] Hárpia Sombria (fast2) `→ v11`
+Variante da Hárpia com **esquiva**: anula projéteis de dano baixo se não estiver sob slow.
+Objetivo: tornar Aquiles menos dominante em ondas rápidas; Atalante é o contador natural.
+- Cor: `#b06820` (âmbar escuro, distinta da Hárpia dourada)
+- `dodgeChance`: probabilidade de anular cada projétil quando não congelada
+- Posicionamento: onda 6 (metade), onda 9 (maioria)
+
+### [Marlo] Cíclope Ancestral (basic2) `→ v11`
+Variante do Cíclope com **regeneração de HP**: recupera vida fora do slow, forçando cobertura densa de torres ou uso de Atalante entre zonas de alcance.
+- Cor: `#c03060` (vermelho mais escuro)
+- `regenRate: 0.3` HP/frame (18 HP/s), pausa se `slowTimer > 0`
+- Visual: partículas verdes sutis a cada 30 frames
+- Posicionamento: onda 3 (2–3 misturados), onda 7 (maioria)
+
+---
+
 ## Poderes Especiais (Deuses)
 
 > Sistema completo de sacrifícios com custo em ouro — pendente de v futura.
 
 ### Poseidon — Tsunami *(já implementado)*
 Custo em ouro pendente. Botão está gratuito por ora.
+
+### [Marlo] Bençãos de Atena v2 — Oráculo
+Ao posicionar torre, colorir o anel de alcance (Glaukopis) com gradiente verde→vermelho baseado em quantos waypoints do caminho estão dentro do alcance (`calcExposureScore`). Label mostra `✦ Glaukopis  N%`.
+- `score = waypointsNoAlcance / totalWaypoints`
+- Fill do círculo: verde (score alto) → amarelo → vermelho
+- Nome da bênção: "Oráculo de Atena" — visão estratégica além do alcance visual
 
 ### [Claude] Zeus — Raio
 Acerta **todos os inimigos na tela** simultaneamente com dano fixo.
@@ -68,6 +93,21 @@ Custo alto — reservado para ondas difíceis.
 ### [Claude] Hefesto — Forja
 Dano de todas as torres aumentado em +50% temporariamente (15s).
 Ou: bomba de área que explode no ponto onde o jogador clicar.
+
+---
+
+## Design
+
+### [Marlo] Cada torre com papel insubstituível
+Design goal: cada torre deve ser necessária em alguma situação, sem substituto.
+- Ájax: dano alto em alvos lentos/tanques
+- Aquiles: DPS em alvos normais
+- Atalante: counter de Hárpia Sombria (esquiva) e Cíclope Ancestral (regen)
+- Hércules futuro: críticos para boss; Diomedes: linhas densas
+Orientar design de novos inimigos para reforçar este papel.
+
+### [Claude] Overkill visível
+Mostrar dano desperdiçado em inimigo que morre com excesso de dano (indicador de eficiência de posicionamento). Ex: número em cinza com seta ↑ indicando overkill.
 
 ---
 
@@ -92,6 +132,44 @@ Novo cenário visual, inimigos mais fortes, novos bosses.
 ---
 
 ## Plataforma
+
+### [Marlo] Estatísticas de partida `→ v11`
+Registrar e exibir dados por partida para análise de balanceamento:
+- Torres construídas (tipo, quantidade, posição)
+- Ouro acumulado e gasto por onda
+- Vidas perdidas por onda e por tipo de inimigo
+- Dano total por torre (quem foi mais efetivo)
+- Ondas completadas vs falhou em qual onda
+- Tela de fim de partida com resumo das stats
+- Exportar ou exibir histórico das últimas N partidas
+
+---
+
+## Chefes — Evoluções Futuras
+
+### [Marlo] Midas v2 — o Dom Envenenado
+Em fases avançadas, Midas **doa ouro ao jogador** imediatamente antes de recalcular a armadura.
+O jogador instintivamente gasta o ouro comprando torres — e Minos entra junto para destruí-las.
+Tensão entre ganância e prudência; punição emergente sem regra explícita.
+
+### [Marlo] Confronto final — Midas + Minos simultâneos
+Fase avançada: Midas e Minos entram juntos no labirinto.
+- Midas doa ouro → jogador compra torres → Minos destrói as torres recém-compradas
+- Jogador fica com menos torres E Midas com armadura mais baixa (gastou o ouro)
+- Dinâmica perversa: a "solução" cria o problema
+
+---
+
+## Plataforma
+
+### [Marlo] Mobile — Phase 1 (CSS scale)
+Abordagem rápida (~2h): CSS transform scale no `#game-wrapper` baseado em `window.innerWidth`.
+- Landscape obrigatório
+- `if(window.innerWidth < 800) scale = innerWidth/1040`
+- Sem mudança de layout ou lógica de jogo
+
+### [Marlo] Mobile — Phase 2 (layout responsivo, v12+)
+Layout responsivo completo: canvas full-width, side panel abaixo, botões 44px touch targets, dev panel oculto em mobile.
 
 ### [Marlo] Publicar no itch.io
 Criar página de jogo no itch.io após publicação no GitHub Pages.
